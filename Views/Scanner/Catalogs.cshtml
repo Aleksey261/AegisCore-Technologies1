@@ -3,6 +3,73 @@
     var isAdmin = User.IsInRole("Administrator");
 }
 
+<style>
+    /* активная вкладка видна всегда, без зависимости от JS-подложки */
+    #scnRoot .scn-tabs__ink { display: none; }
+    #scnRoot .scn-tab.is-active {
+        color: #fff;
+        background: linear-gradient(122deg, var(--indigo), var(--violet) 62%, var(--cyan));
+        box-shadow: 0 12px 26px -14px var(--glow-a);
+    }
+    #scnRoot .scn-tab.is-active .scn-tab__count { background: rgba(255,255,255,.22); color: #fff; }
+
+    /* зона загрузки */
+    #scnRoot .scn-drop {
+        display: flex; flex-direction: column; align-items: center; gap: 10px;
+        padding: 34px 24px; text-align: center; cursor: pointer;
+        border: 2px dashed var(--line); border-radius: var(--r);
+        background: var(--surface-2);
+        transition: border-color .2s var(--ease), background .2s var(--ease), transform .2s var(--ease), box-shadow .2s var(--ease);
+    }
+    #scnRoot .scn-drop:hover { border-color: var(--indigo); background: var(--surface-3); }
+    #scnRoot .scn-drop.is-over {
+        border-color: var(--cyan);
+        background: color-mix(in srgb, var(--cyan) 10%, var(--surface));
+        transform: scale(1.01);
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--cyan) 16%, transparent);
+    }
+    #scnRoot .scn-drop__ico {
+        display: grid; place-items: center; width: 54px; height: 54px; border-radius: 16px;
+        color: #fff; font-size: 21px;
+        background: linear-gradient(135deg, var(--indigo), var(--cyan));
+        box-shadow: 0 14px 28px -14px var(--glow-a);
+    }
+    #scnRoot .scn-drop__title { font-size: 15px; font-weight: 800; color: var(--ink); }
+    #scnRoot .scn-drop__hint { font-size: 12.5px; color: var(--muted); max-width: 62ch; }
+
+    #scnRoot .scn-file-pill {
+        display: inline-flex; align-items: center; gap: 10px; max-width: 100%;
+        padding: 9px 14px; border-radius: 99px;
+        background: var(--surface-3); border: 1px solid var(--line);
+        font-family: var(--mono); font-size: 12.5px; font-weight: 600; color: var(--ink-2);
+    }
+    #scnRoot .scn-file-pill > i { color: var(--ok); flex: none; }
+    #scnRoot .scn-file-pill button { border: 0; background: transparent; color: var(--faint); cursor: pointer; padding: 0 2px; }
+    #scnRoot .scn-file-pill button:hover { color: var(--crimson); }
+
+    #scnRoot .scn-inline-form { display: grid; gap: 12px; }
+    #scnRoot .scn-inline-form label {
+        display: grid; gap: 5px;
+        font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--faint);
+    }
+    #scnRoot .scn-inline-form input,
+    #scnRoot .scn-inline-form select,
+    #scnRoot .scn-inline-form textarea {
+        padding: 10px 12px; border-radius: var(--r-sm);
+        border: 1px solid var(--line); background: var(--surface-2);
+        font-family: var(--sans); font-size: 14px; font-weight: 500;
+        letter-spacing: 0; text-transform: none; color: var(--ink);
+        outline: none; transition: .18s var(--ease);
+    }
+    #scnRoot .scn-inline-form textarea { min-height: 84px; resize: vertical; line-height: 1.5; }
+    #scnRoot .scn-inline-form input:focus,
+    #scnRoot .scn-inline-form select:focus,
+    #scnRoot .scn-inline-form textarea:focus {
+        border-color: var(--indigo); background: var(--surface);
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--indigo) 14%, transparent);
+    }
+</style>
+
 <div class="scn" id="scnRoot">
 
     <div class="scn-page-head">
@@ -17,7 +84,7 @@
         </div>
     </div>
 
-    <section class="scn-kpis" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+    <section class="scn-kpis scn-kpis--4" style="grid-template-columns:repeat(4,minmax(0,1fr))">
         <article class="scn-kpi" style="--kpi-accent:var(--indigo)">
             <div class="scn-kpi__top"><span class="scn-kpi__label">Уязвимости БДУ</span><span class="scn-kpi__icon"><i class="fas fa-bug"></i></span></div>
             <div class="scn-kpi__value" id="kVulns">0</div>
@@ -48,16 +115,17 @@
         <div class="scn-card__body">
             @if (isAdmin)
             {
-                <div class="scn-drop" id="dropZone">
+                <div class="scn-drop" id="dropZone" tabindex="0" role="button">
                     <span class="scn-drop__ico"><i class="fas fa-cloud-arrow-up"></i></span>
                     <span class="scn-drop__title">Перетащите файл выгрузки или нажмите для выбора</span>
                     <span class="scn-drop__hint">Поддерживаются XML (БДУ/OVAL), CSV, JSON и ZIP-архивы. Дубликаты обновляются по BDU ID / CVE.</span>
                 </div>
-                <input type="file" id="fileInput" accept=".xml,.csv,.json,.zip" hidden />
+                <input type="file" id="fileInput" accept=".xml,.csv,.json,.zip" style="display:none" />
                 <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
                     <span id="filePill"></span>
-                    <button class="scn-btn scn-btn--primary" type="button" id="btnImport" disabled><i class="fas fa-upload"></i> Импортировать</button>
-                    <a class="scn-btn scn-btn--ghost" href="/api/fstec/export/csv"><i class="fas fa-file-csv"></i> Выгрузить каталог CSV</a>
+                    <button class="scn-btn scn-btn--primary" type="button" id="btnImport"><i class="fas fa-upload"></i> Импортировать</button>
+                    <button class="scn-btn scn-btn--ghost" type="button" id="btnPick"><i class="fas fa-folder-open"></i> Выбрать файл</button>
+                    <button class="scn-btn scn-btn--ghost" type="button" id="btnCsv"><i class="fas fa-file-csv"></i> Выгрузить каталог CSV</button>
                 </div>
                 <div id="impResult" style="margin-top:14px"></div>
             }
@@ -65,13 +133,13 @@
             {
                 <div class="scn-note"><b>Импорт доступен администратору безопасности.</b> Ваша роль позволяет просматривать каталоги и выгружать их в CSV.</div>
                 <div style="margin-top:12px">
-                    <a class="scn-btn scn-btn--ghost" href="/api/fstec/export/csv"><i class="fas fa-file-csv"></i> Выгрузить каталог CSV</a>
+                    <button class="scn-btn scn-btn--ghost" type="button" id="btnCsv"><i class="fas fa-file-csv"></i> Выгрузить каталог CSV</button>
                 </div>
             }
         </div>
     </div>
 
-    <div class="scn-tabs">
+    <div class="scn-tabs" id="catTabs">
         <button class="scn-tab is-active" type="button" data-tab="vulns"><i class="fas fa-bug"></i> Уязвимости <span class="scn-tab__count" id="cntVulns">0</span></button>
         <button class="scn-tab" type="button" data-tab="threats"><i class="fas fa-triangle-exclamation"></i> Угрозы <span class="scn-tab__count" id="cntThreats">0</span></button>
         <button class="scn-tab" type="button" data-tab="industrial"><i class="fas fa-industry"></i> АСУ ТП <span class="scn-tab__count" id="cntIndustrial">0</span></button>
@@ -165,283 +233,481 @@
     </section>
 </div>
 
+<div class="scn-scrim" id="scnScrim"></div>
+<aside class="scn-drawer" id="scnDrawer">
+    <div class="scn-drawer__head">
+        <div><h3 id="drTitle"></h3><p id="drSub"></p></div>
+        <button class="scn-drawer__close" type="button" id="drClose"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="scn-drawer__body" id="drBody"></div>
+    <div class="scn-drawer__foot" id="drFoot"></div>
+</aside>
+<div class="scn-toasts" id="scnToasts"></div>
+
 @section Scripts {
 <script>
 (function () {
-    const U = window.ScannerUI, root = document.getElementById('scnRoot');
-    const $ = id => document.getElementById(id);
-    const isAdmin = @(isAdmin ? "true" : "false");
+    "use strict";
 
-    let vulns = [], threats = [], industrial = [], exportItems = [];
-    let sevFilter = '';
+    var IS_ADMIN = @(isAdmin ? "true" : "false");
+    var $ = function (id) { return document.getElementById(id); };
 
-    U.tabs(root);
+    var vulns = [], threats = [], industrial = [], exportItems = [];
+    var sevFilter = "", picked = null, busy = false;
 
-    const sevOptions = ['Критический', 'Высокий', 'Средний', 'Низкий'];
-    const opts = arr => arr.map(v => `<option value="${v}">${v}</option>`).join('');
+    /* ---------- утилиты ---------- */
+    function esc(s) {
+        return String(s == null ? "" : s)
+            .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
 
-    async function loadAll() {
-        try {
-            const [v, t, i, e] = await Promise.all([
-                U.api('/api/fstec/vulnerabilities'),
-                U.api('/api/fstec/threats'),
-                U.api('/api/fstec/industrial'),
-                U.api('/api/fstec/export-control')
-            ]);
-            vulns = v || []; threats = t || []; industrial = i || []; exportItems = e || [];
-        } catch (err) {
-            U.toast('Не удалось загрузить каталоги: ' + err.message, 'bad');
-        }
-        renderAll();
+    function sevLabel(s) {
+        var k = String(s || "").toLowerCase();
+        if (k.indexOf("крит") >= 0 || k === "critical") return "Критический";
+        if (k.indexOf("выс") >= 0 || k === "high") return "Высокий";
+        if (k.indexOf("сред") >= 0 || k === "medium") return "Средний";
+        return "Низкий";
+    }
+    function sevHtml(s) {
+        var l = sevLabel(s);
+        var cls = l === "Критический" ? "scn-sev--crit" : l === "Высокий" ? "scn-sev--high" : l === "Средний" ? "scn-sev--med" : "scn-sev--low";
+        return '<span class="scn-sev ' + cls + '">' + l + '</span>';
+    }
+    function cvssHtml(v) {
+        var n = Math.max(0, Math.min(10, Number(v) || 0));
+        return '<div class="scn-cvss"><div class="scn-cvss__bar"><div class="scn-cvss__fill" style="width:' + (n * 10) + '%"></div></div><span class="scn-cvss__val">' + n.toFixed(1) + '</span></div>';
+    }
+
+    function toast(msg, kind) {
+        var icons = { ok: "fa-circle-check", warn: "fa-triangle-exclamation", bad: "fa-circle-exclamation", info: "fa-circle-info" };
+        var k = kind || "info";
+        var el = document.createElement("div");
+        el.className = "scn-toast scn-toast--" + k;
+        el.innerHTML = '<i class="fas ' + (icons[k] || icons.info) + ' scn-toast__ico"></i>' +
+            '<div class="scn-toast__msg">' + esc(msg) + '</div>' +
+            '<button class="scn-toast__x" type="button"><i class="fas fa-xmark"></i></button>';
+        var kill = function () { el.classList.add("is-out"); setTimeout(function () { el.remove(); }, 260); };
+        el.querySelector(".scn-toast__x").addEventListener("click", kill);
+        $("scnToasts").appendChild(el);
+        setTimeout(kill, 6000);
+    }
+
+    function api(url, opts) {
+        var o = opts || {};
+        o.credentials = "same-origin";
+        o.headers = o.headers || { "Accept": "application/json" };
+        return fetch(url, o).then(function (res) {
+            if (res.status === 401) { location.href = "/login"; throw new Error("Требуется авторизация"); }
+            return res.text().then(function (txt) {
+                var data = null;
+                try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = null; }
+                if (!res.ok) {
+                    var msg = (data && (data.error || data.title)) || ("HTTP " + res.status + " " + res.statusText);
+                    throw new Error(msg);
+                }
+                return data;
+            });
+        });
+    }
+
+    /* ---------- drawer ---------- */
+    function openDrawer(title, sub, body, foot) {
+        $("drTitle").textContent = title || "";
+        $("drSub").textContent = sub || "";
+        $("drBody").innerHTML = body || "";
+        $("drFoot").innerHTML = foot || "";
+        $("scnScrim").classList.add("is-open");
+        $("scnDrawer").classList.add("is-open");
+        document.body.style.overflow = "hidden";
+    }
+    function closeDrawer() {
+        $("scnScrim").classList.remove("is-open");
+        $("scnDrawer").classList.remove("is-open");
+        document.body.style.overflow = "";
+    }
+    $("drClose").addEventListener("click", closeDrawer);
+    $("scnScrim").addEventListener("click", closeDrawer);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeDrawer(); });
+
+    function metaItem(k, v) {
+        return '<div class="scn-meta__item"><div class="scn-meta__k">' + esc(k) + '</div><div class="scn-meta__v">' + v + '</div></div>';
+    }
+    function emptyBox(host, icon, title, text) {
+        host.hidden = false;
+        host.innerHTML = '<div class="scn-empty"><div class="scn-empty__icon"><i class="fas ' + icon + '"></i></div><h4>' +
+            esc(title) + '</h4><p>' + esc(text) + '</p></div>';
+    }
+
+    /* ---------- вкладки ---------- */
+    var tabBtns = [].slice.call(document.querySelectorAll("#catTabs .scn-tab"));
+    function activate(name) {
+        tabBtns.forEach(function (b) { b.classList.toggle("is-active", b.dataset.tab === name); });
+        [].slice.call(document.querySelectorAll("#scnRoot .scn-panel")).forEach(function (p) {
+            p.classList.toggle("is-active", p.id === "panel-" + name);
+        });
+    }
+    tabBtns.forEach(function (b) { b.addEventListener("click", function () { activate(b.dataset.tab); }); });
+
+    /* ---------- загрузка каталогов ---------- */
+    function loadAll() {
+        return Promise.all([
+            api("/api/fstec/vulnerabilities").catch(function (e) { toast("БДУ: " + e.message, "warn"); return []; }),
+            api("/api/fstec/threats").catch(function (e) { toast("Угрозы: " + e.message, "warn"); return []; }),
+            api("/api/fstec/industrial").catch(function (e) { toast("АСУ ТП: " + e.message, "warn"); return []; }),
+            api("/api/fstec/export-control").catch(function (e) { toast("Экспортный контроль: " + e.message, "warn"); return []; })
+        ]).then(function (r) {
+            vulns = r[0] || []; threats = r[1] || []; industrial = r[2] || []; exportItems = r[3] || [];
+            renderAll();
+        });
     }
 
     function renderAll() {
-        U.countUp($('kVulns'), vulns.length);
-        U.countUp($('kThreats'), threats.length);
-        U.countUp($('kIndustrial'), industrial.length);
-        U.countUp($('kExport'), exportItems.length);
-        const crit = vulns.filter(v => U.sev(v.severity).rank === 4).length;
-        $('kVulnsSub').textContent = 'критических: ' + crit;
-        $('cntVulns').textContent = vulns.length;
-        $('cntThreats').textContent = threats.length;
-        $('cntIndustrial').textContent = industrial.length;
-        $('cntExport').textContent = exportItems.length;
+        $("kVulns").textContent = vulns.length;
+        $("kThreats").textContent = threats.length;
+        $("kIndustrial").textContent = industrial.length;
+        $("kExport").textContent = exportItems.length;
+        $("cntVulns").textContent = vulns.length;
+        $("cntThreats").textContent = threats.length;
+        $("cntIndustrial").textContent = industrial.length;
+        $("cntExport").textContent = exportItems.length;
+        var crit = vulns.filter(function (v) { return sevLabel(v.severity) === "Критический"; }).length;
+        $("kVulnsSub").textContent = "критических: " + crit;
         renderVulns(); renderThreats(); renderIndustrial(); renderExport();
     }
 
     function renderVulns() {
-        const q = $('qVulns').value.trim().toLowerCase();
-        const r = vulns.filter(v => {
-            if (sevFilter && U.sev(v.severity).label !== sevFilter) return false;
+        var q = $("qVulns").value.trim().toLowerCase();
+        var r = vulns.filter(function (v) {
+            if (sevFilter && sevLabel(v.severity) !== sevFilter) return false;
             if (!q) return true;
-            return (String(v.bduId || '') + ' ' + String(v.cveId || '') + ' ' + String(v.title || '') + ' ' + String(v.product || '')).toLowerCase().includes(q);
-        }).sort((a, b) => (b.cvss || 0) - (a.cvss || 0));
+            return (String(v.bduId || "") + " " + String(v.cveId || "") + " " + String(v.title || "") + " " + String(v.product || "")).toLowerCase().indexOf(q) >= 0;
+        }).slice().sort(function (a, b) { return (b.cvss || 0) - (a.cvss || 0); });
 
-        const tb = $('rowsVulns'), em = $('emptyVulns');
+        var tb = $("rowsVulns"), em = $("emptyVulns");
         if (!r.length) {
-            tb.innerHTML = '';
-            U.empty(em, 'fa-bug', vulns.length ? 'Ничего не найдено' : 'Каталог БДУ пуст',
-                vulns.length ? 'Измените запрос или фильтр критичности.' : 'Загрузите выгрузку БДУ ФСТЭК в блоке импорта выше.', '');
+            tb.innerHTML = "";
+            emptyBox(em, "fa-bug", vulns.length ? "Ничего не найдено" : "Каталог БДУ пуст",
+                vulns.length ? "Измените запрос или фильтр критичности." : "Загрузите выгрузку БДУ ФСТЭК в блоке импорта выше.");
             return;
         }
         em.hidden = true;
-        tb.innerHTML = r.map((v, i) => `<tr data-v="${i}">
-            <td class="scn-mono scn-strong">${U.esc(v.bduId || '—')}<span class="scn-sub">${U.esc(v.cveId || '')}</span></td>
-            <td>${U.esc(v.title || '—')}</td>
-            <td class="scn-strong">${U.esc(v.product || '—')}</td>
-            <td>${U.cvss(v.cvss)}</td>
-            <td>${U.sevHtml(v.severity)}</td>
-            <td><button class="scn-rowbtn" type="button">Карточка</button></td></tr>`).join('');
-        tb.querySelectorAll('tr').forEach(tr => tr.addEventListener('click', () => U.vulnDrawer(r[Number(tr.dataset.v)])));
+        tb.innerHTML = r.map(function (v, i) {
+            return '<tr data-v="' + i + '">' +
+                '<td class="scn-mono scn-strong">' + esc(v.bduId || "—") + '<span class="scn-sub">' + esc(v.cveId || "") + '</span></td>' +
+                '<td>' + esc(v.title || "—") + '</td>' +
+                '<td class="scn-strong">' + esc(v.product || "—") + '</td>' +
+                '<td>' + cvssHtml(v.cvss) + '</td>' +
+                '<td>' + sevHtml(v.severity) + '</td>' +
+                '<td><button class="scn-rowbtn" type="button">Карточка</button></td></tr>';
+        }).join("");
+        [].slice.call(tb.querySelectorAll("tr")).forEach(function (tr) {
+            tr.addEventListener("click", function () {
+                var v = r[Number(tr.dataset.v)];
+                openDrawer(v.title || v.bduId || "Уязвимость", (v.product || "") + (v.vendor ? " · " + v.vendor : ""),
+                    '<div class="scn-meta">' +
+                    metaItem("BDU", esc(v.bduId || "—")) + metaItem("CVE", esc(v.cveId || "—")) +
+                    metaItem("Критичность", sevHtml(v.severity)) + metaItem("CVSS", cvssHtml(v.cvss)) +
+                    metaItem("Продукт", esc(v.product || "—")) + metaItem("Производитель", esc(v.vendor || "—")) +
+                    metaItem("Версия", esc(v.version || "не указана")) + metaItem("Источник", esc(v.source || v.importSource || "—")) +
+                    '</div><div class="scn-section-title"><i class="fas fa-align-left"></i> Описание</div>' +
+                    '<div class="scn-note">' + esc(v.description || "Описание отсутствует.") + '</div>' +
+                    (v.remediation ? '<div class="scn-section-title"><i class="fas fa-screwdriver-wrench"></i> Устранение</div><div class="scn-note scn-note--ok">' + esc(v.remediation) + '</div>' : ""),
+                    '<a class="scn-btn scn-btn--sm scn-btn--ghost" href="/scanner/bdu"><i class="fas fa-server"></i> Активы и БДУ</a>');
+            });
+        });
     }
 
     function renderThreats() {
-        const q = $('qThreats').value.trim().toLowerCase();
-        const r = threats.filter(t => !q || (String(t.code || '') + ' ' + String(t.name || '') + ' ' + String(t.description || '')).toLowerCase().includes(q));
-        const tb = $('rowsThreats'), em = $('emptyThreats');
+        var q = $("qThreats").value.trim().toLowerCase();
+        var r = threats.filter(function (t) {
+            return !q || (String(t.code || "") + " " + String(t.name || "") + " " + String(t.description || "")).toLowerCase().indexOf(q) >= 0;
+        });
+        var tb = $("rowsThreats"), em = $("emptyThreats");
         if (!r.length) {
-            tb.innerHTML = '';
-            U.empty(em, 'fa-triangle-exclamation', threats.length ? 'Ничего не найдено' : 'Каталог угроз пуст',
-                threats.length ? 'Измените поисковый запрос.' : 'Добавьте угрозы УБИ вручную или загрузите классификатор.', '');
+            tb.innerHTML = "";
+            emptyBox(em, "fa-triangle-exclamation", threats.length ? "Ничего не найдено" : "Каталог угроз пуст",
+                threats.length ? "Измените поисковый запрос." : "Добавьте угрозы УБИ вручную или загрузите классификатор.");
             return;
         }
         em.hidden = true;
-        tb.innerHTML = r.map(t => `<tr>
-            <td class="scn-mono scn-strong">${U.esc(t.code || '—')}</td>
-            <td>${U.esc(t.name || '—')}</td>
-            <td>${U.sevHtml(t.severity)}</td>
-            <td>${U.esc(t.sourceModule || '—')}</td>
-            <td class="scn-sub" style="margin:0">${U.esc(t.description || '')}</td>
-            ${isAdmin ? `<td><button class="scn-rowbtn" type="button" data-del="threats" data-id="${U.esc(t.id)}" data-label="${U.esc(t.code || t.name)}">Удалить</button></td>` : ''}
-        </tr>`).join('');
+        tb.innerHTML = r.map(function (t) {
+            return '<tr>' +
+                '<td class="scn-mono scn-strong">' + esc(t.code || "—") + '</td>' +
+                '<td>' + esc(t.name || "—") + '</td>' +
+                '<td>' + sevHtml(t.severity) + '</td>' +
+                '<td>' + esc(t.sourceModule || "—") + '</td>' +
+                '<td class="scn-sub" style="margin:0">' + esc(t.description || "") + '</td>' +
+                (IS_ADMIN ? '<td><button class="scn-rowbtn" type="button" data-del="threats" data-id="' + esc(t.id) + '" data-label="' + esc(t.code || t.name) + '">Удалить</button></td>' : '') +
+                '</tr>';
+        }).join("");
         bindDelete(tb);
     }
 
     function renderIndustrial() {
-        const q = $('qIndustrial').value.trim().toLowerCase();
-        const r = industrial.filter(x => !q || (String(x.assetType || '') + ' ' + String(x.name || '') + ' ' + String(x.description || '')).toLowerCase().includes(q));
-        const tb = $('rowsIndustrial'), em = $('emptyIndustrial');
+        var q = $("qIndustrial").value.trim().toLowerCase();
+        var r = industrial.filter(function (x) {
+            return !q || (String(x.assetType || "") + " " + String(x.name || "") + " " + String(x.description || "")).toLowerCase().indexOf(q) >= 0;
+        });
+        var tb = $("rowsIndustrial"), em = $("emptyIndustrial");
         if (!r.length) {
-            tb.innerHTML = '';
-            U.empty(em, 'fa-industry', industrial.length ? 'Ничего не найдено' : 'Признаки АСУ ТП не заданы',
-                industrial.length ? 'Измените поисковый запрос.' : 'Добавьте признаки промышленных компонентов (SCADA/HMI, PLC/OPC).', '');
+            tb.innerHTML = "";
+            emptyBox(em, "fa-industry", industrial.length ? "Ничего не найдено" : "Признаки АСУ ТП не заданы",
+                industrial.length ? "Измените поисковый запрос." : "Добавьте признаки промышленных компонентов (SCADA/HMI, PLC/OPC).");
             return;
         }
         em.hidden = true;
-        tb.innerHTML = r.map(x => `<tr>
-            <td class="scn-mono scn-strong">${U.esc(x.assetType || '—')}</td>
-            <td>${U.esc(x.name || '—')}</td>
-            <td>${U.sevHtml(x.riskLevel)}</td>
-            <td class="scn-sub" style="margin:0">${U.esc(x.description || '')}</td>
-            <td class="scn-sub" style="margin:0">${U.esc(x.recommendedControl || '')}</td>
-            ${isAdmin ? `<td><button class="scn-rowbtn" type="button" data-del="industrial" data-id="${U.esc(x.id)}" data-label="${U.esc(x.name)}">Удалить</button></td>` : ''}
-        </tr>`).join('');
+        tb.innerHTML = r.map(function (x) {
+            return '<tr>' +
+                '<td class="scn-mono scn-strong">' + esc(x.assetType || "—") + '</td>' +
+                '<td>' + esc(x.name || "—") + '</td>' +
+                '<td>' + sevHtml(x.riskLevel) + '</td>' +
+                '<td class="scn-sub" style="margin:0">' + esc(x.description || "") + '</td>' +
+                '<td class="scn-sub" style="margin:0">' + esc(x.recommendedControl || "") + '</td>' +
+                (IS_ADMIN ? '<td><button class="scn-rowbtn" type="button" data-del="industrial" data-id="' + esc(x.id) + '" data-label="' + esc(x.name) + '">Удалить</button></td>' : '') +
+                '</tr>';
+        }).join("");
         bindDelete(tb);
     }
 
     function renderExport() {
-        const q = $('qExport').value.trim().toLowerCase();
-        const r = exportItems.filter(x => !q || (String(x.name || '') + ' ' + String(x.category || '')).toLowerCase().includes(q));
-        const tb = $('rowsExport'), em = $('emptyExport');
+        var q = $("qExport").value.trim().toLowerCase();
+        var r = exportItems.filter(function (x) {
+            return !q || (String(x.name || "") + " " + String(x.category || "")).toLowerCase().indexOf(q) >= 0;
+        });
+        var tb = $("rowsExport"), em = $("emptyExport");
         if (!r.length) {
-            tb.innerHTML = '';
-            U.empty(em, 'fa-scale-balanced', exportItems.length ? 'Ничего не найдено' : 'Перечень экспортного контроля пуст',
-                exportItems.length ? 'Измените поисковый запрос.' : 'Добавьте позиции, подлежащие экспортному контролю.', '');
+            tb.innerHTML = "";
+            emptyBox(em, "fa-scale-balanced", exportItems.length ? "Ничего не найдено" : "Перечень экспортного контроля пуст",
+                exportItems.length ? "Измените поисковый запрос." : "Добавьте позиции, подлежащие экспортному контролю.");
             return;
         }
         em.hidden = true;
-        tb.innerHTML = r.map(x => `<tr>
-            <td class="scn-strong">${U.esc(x.name || '—')}</td>
-            <td>${U.esc(x.category || '—')}</td>
-            ${isAdmin ? `<td><button class="scn-rowbtn" type="button" data-del="export-control" data-id="${U.esc(x.id)}" data-label="${U.esc(x.name)}">Удалить</button></td>` : ''}
-        </tr>`).join('');
+        tb.innerHTML = r.map(function (x) {
+            return '<tr><td class="scn-strong">' + esc(x.name || "—") + '</td><td>' + esc(x.category || "—") + '</td>' +
+                (IS_ADMIN ? '<td><button class="scn-rowbtn" type="button" data-del="export-control" data-id="' + esc(x.id) + '" data-label="' + esc(x.name) + '">Удалить</button></td>' : '') +
+                '</tr>';
+        }).join("");
         bindDelete(tb);
     }
 
     function bindDelete(scope) {
-        if (!isAdmin) return;
-        scope.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', ev => {
-            ev.stopPropagation();
-            const kind = b.dataset.del, id = b.dataset.id, label = b.dataset.label;
-            U.openDrawer('Подтверждение удаления', label,
-                `<div class="scn-note scn-note--bad">Запись «${U.esc(label)}» будет удалена из каталога. Действие необратимо.</div>`,
-                `<button class="scn-btn scn-btn--sm scn-btn--link" type="button" id="doDelete"><i class="fas fa-trash"></i> Удалить</button>
-                 <button class="scn-btn scn-btn--sm scn-btn--ghost" type="button" id="cancelDelete">Отмена</button>`);
-            $('cancelDelete').addEventListener('click', U.closeDrawer);
-            $('doDelete').addEventListener('click', async () => {
-                try {
-                    await U.api('/api/fstec/' + kind + '/' + encodeURIComponent(id), { method: 'DELETE' });
-                    U.closeDrawer();
-                    U.toast('Запись удалена', 'ok');
-                    await loadAll();
-                } catch (e) { U.toast('Ошибка удаления: ' + e.message, 'bad'); }
-            });
-        }));
-    }
-
-    function formDrawer(title, fieldsHtml, endpoint, buildPayload) {
-        U.openDrawer(title, 'Новая запись каталога',
-            `<form class="scn-inline-form" id="catForm">${fieldsHtml}</form>`,
-            `<button class="scn-btn scn-btn--sm scn-btn--primary" type="button" id="saveCat"><i class="fas fa-check"></i> Сохранить</button>
-             <button class="scn-btn scn-btn--sm scn-btn--ghost" type="button" id="cancelCat">Отмена</button>`);
-        $('cancelCat').addEventListener('click', U.closeDrawer);
-        $('saveCat').addEventListener('click', async () => {
-            const payload = buildPayload();
-            if (!payload) { U.toast('Заполните обязательные поля', 'warn'); return; }
-            try {
-                await U.api(endpoint, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                    body: JSON.stringify(payload)
+        if (!IS_ADMIN) return;
+        [].slice.call(scope.querySelectorAll("[data-del]")).forEach(function (b) {
+            b.addEventListener("click", function (ev) {
+                ev.stopPropagation();
+                var kind = b.dataset.del, id = b.dataset.id, label = b.dataset.label;
+                openDrawer("Подтверждение удаления", label,
+                    '<div class="scn-note scn-note--bad">Запись «' + esc(label) + '» будет удалена из каталога. Действие необратимо.</div>',
+                    '<button class="scn-btn scn-btn--sm scn-btn--link" type="button" id="doDel"><i class="fas fa-trash"></i> Удалить</button>' +
+                    '<button class="scn-btn scn-btn--sm scn-btn--ghost" type="button" id="cancelDel">Отмена</button>');
+                $("cancelDel").addEventListener("click", closeDrawer);
+                $("doDel").addEventListener("click", function () {
+                    api("/api/fstec/" + kind + "/" + encodeURIComponent(id), { method: "DELETE" })
+                        .then(function () { closeDrawer(); toast("Запись удалена", "ok"); return loadAll(); })
+                        .catch(function (e) { toast("Ошибка удаления: " + e.message, "bad"); });
                 });
-                U.closeDrawer();
-                U.toast('Запись добавлена', 'ok');
-                await loadAll();
-            } catch (e) { U.toast('Ошибка сохранения: ' + e.message, 'bad'); }
+            });
         });
     }
 
-    if (isAdmin) {
-        $('addThreat')?.addEventListener('click', () => formDrawer(
-            'Новая угроза УБИ',
-            `<label>Код<input id="fCode" placeholder="УБИ.003" /></label>
-             <label>Наименование *<input id="fName" required /></label>
-             <label>Критичность<select id="fSev">${opts(sevOptions)}</select></label>
-             <label>Источник<input id="fSrc" placeholder="БДУ" /></label>
-             <label>Описание<textarea id="fDesc"></textarea></label>`,
-            '/api/fstec/threats',
-            () => $('fName').value.trim() ? {
-                code: $('fCode').value.trim(), name: $('fName').value.trim(),
-                severity: $('fSev').value, sourceModule: $('fSrc').value.trim(), description: $('fDesc').value.trim()
-            } : null));
+    /* ---------- добавление записей ---------- */
+    function opts(arr) { return arr.map(function (v) { return '<option value="' + v + '">' + v + '</option>'; }).join(""); }
+    var SEV = ["Критический", "Высокий", "Средний", "Низкий"];
 
-        $('addIndustrial')?.addEventListener('click', () => formDrawer(
-            'Новый признак АСУ ТП',
-            `<label>Тип актива *<input id="fType" placeholder="SCADA/HMI" /></label>
-             <label>Наименование *<input id="fName" /></label>
-             <label>Уровень риска<select id="fRisk">${opts(sevOptions)}</select></label>
-             <label>Описание<textarea id="fDesc"></textarea></label>
-             <label>Рекомендуемая мера<textarea id="fCtrl"></textarea></label>`,
-            '/api/fstec/industrial',
-            () => ($('fName').value.trim() && $('fType').value.trim()) ? {
-                assetType: $('fType').value.trim(), name: $('fName').value.trim(),
-                riskLevel: $('fRisk').value, description: $('fDesc').value.trim(), recommendedControl: $('fCtrl').value.trim()
-            } : null));
-
-        $('addExport')?.addEventListener('click', () => formDrawer(
-            'Новая позиция экспортного контроля',
-            `<label>Наименование *<input id="fName" /></label>
-             <label>Категория<input id="fCat" placeholder="Двойное назначение" /></label>`,
-            '/api/fstec/export-control',
-            () => $('fName').value.trim() ? { name: $('fName').value.trim(), category: $('fCat').value.trim() } : null));
+    function formDrawer(title, fields, endpoint, build) {
+        openDrawer(title, "Новая запись каталога",
+            '<form class="scn-inline-form" id="catForm">' + fields + '</form>',
+            '<button class="scn-btn scn-btn--sm scn-btn--primary" type="button" id="saveCat"><i class="fas fa-check"></i> Сохранить</button>' +
+            '<button class="scn-btn scn-btn--sm scn-btn--ghost" type="button" id="cancelCat">Отмена</button>');
+        $("cancelCat").addEventListener("click", closeDrawer);
+        $("saveCat").addEventListener("click", function () {
+            var payload = build();
+            if (!payload) { toast("Заполните обязательные поля", "warn"); return; }
+            api(endpoint, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                body: JSON.stringify(payload)
+            }).then(function () { closeDrawer(); toast("Запись добавлена", "ok"); return loadAll(); })
+              .catch(function (e) { toast("Ошибка сохранения: " + e.message, "bad"); });
+        });
     }
 
-    if (isAdmin) {
-        const dz = $('dropZone'), fi = $('fileInput'), pill = $('filePill'), btn = $('btnImport');
-        let picked = null;
+    if (IS_ADMIN) {
+        var at = $("addThreat");
+        if (at) at.addEventListener("click", function () {
+            formDrawer("Новая угроза УБИ",
+                '<label>Код<input id="fCode" placeholder="УБИ.003" /></label>' +
+                '<label>Наименование *<input id="fName" /></label>' +
+                '<label>Критичность<select id="fSev">' + opts(SEV) + '</select></label>' +
+                '<label>Источник<input id="fSrc" placeholder="БДУ" /></label>' +
+                '<label>Описание<textarea id="fDesc"></textarea></label>',
+                "/api/fstec/threats",
+                function () {
+                    var n = $("fName").value.trim();
+                    if (!n) return null;
+                    return { code: $("fCode").value.trim(), name: n, severity: $("fSev").value, sourceModule: $("fSrc").value.trim(), description: $("fDesc").value.trim() };
+                });
+        });
 
-        const setFile = f => {
-            picked = f;
-            btn.disabled = !f;
-            pill.innerHTML = f
-                ? `<span class="scn-file-pill"><i class="fas fa-file-circle-check"></i>${U.esc(f.name)} · ${(f.size / 1024 / 1024).toFixed(2)} МБ<button type="button" id="clearFile"><i class="fas fa-xmark"></i></button></span>`
-                : '';
-            $('clearFile')?.addEventListener('click', () => { fi.value = ''; setFile(null); });
-        };
+        var ai = $("addIndustrial");
+        if (ai) ai.addEventListener("click", function () {
+            formDrawer("Новый признак АСУ ТП",
+                '<label>Тип актива *<input id="fType" placeholder="SCADA/HMI" /></label>' +
+                '<label>Наименование *<input id="fName" /></label>' +
+                '<label>Уровень риска<select id="fRisk">' + opts(SEV) + '</select></label>' +
+                '<label>Описание<textarea id="fDesc"></textarea></label>' +
+                '<label>Рекомендуемая мера<textarea id="fCtrl"></textarea></label>',
+                "/api/fstec/industrial",
+                function () {
+                    var t = $("fType").value.trim(), n = $("fName").value.trim();
+                    if (!t || !n) return null;
+                    return { assetType: t, name: n, riskLevel: $("fRisk").value, description: $("fDesc").value.trim(), recommendedControl: $("fCtrl").value.trim() };
+                });
+        });
 
-        dz.addEventListener('click', () => fi.click());
-        fi.addEventListener('change', () => setFile(fi.files[0] || null));
-        ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('is-over'); }));
-        ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('is-over'); }));
-        dz.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) { fi.files = e.dataTransfer.files; setFile(f); } });
+        var ae = $("addExport");
+        if (ae) ae.addEventListener("click", function () {
+            formDrawer("Новая позиция экспортного контроля",
+                '<label>Наименование *<input id="fName" /></label>' +
+                '<label>Категория<input id="fCat" placeholder="Двойное назначение" /></label>',
+                "/api/fstec/export-control",
+                function () {
+                    var n = $("fName").value.trim();
+                    if (!n) return null;
+                    return { name: n, category: $("fCat").value.trim() };
+                });
+        });
+    }
 
-        btn.addEventListener('click', async () => {
-            if (!picked) return;
+    /* ---------- импорт ---------- */
+    if (IS_ADMIN) {
+        var dz = $("dropZone"), fi = $("fileInput"), pill = $("filePill"), btn = $("btnImport");
+
+        function setFile(f) {
+            picked = f || null;
+            if (picked) {
+                pill.innerHTML = '<span class="scn-file-pill"><i class="fas fa-file-circle-check"></i>' +
+                    esc(picked.name) + ' · ' + (picked.size / 1024 / 1024).toFixed(2) + ' МБ' +
+                    '<button type="button" id="clearFile"><i class="fas fa-xmark"></i></button></span>';
+                var cf = $("clearFile");
+                if (cf) cf.addEventListener("click", function () { fi.value = ""; setFile(null); });
+                btn.innerHTML = '<i class="fas fa-upload"></i> Импортировать';
+            } else {
+                pill.innerHTML = "";
+                btn.innerHTML = '<i class="fas fa-folder-open"></i> Выбрать файл для импорта';
+            }
+        }
+
+        function pick() { fi.click(); }
+
+        dz.addEventListener("click", pick);
+        dz.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+        $("btnPick").addEventListener("click", pick);
+        fi.addEventListener("change", function () { setFile(fi.files && fi.files[0]); });
+
+        ["dragenter", "dragover"].forEach(function (ev) {
+            dz.addEventListener(ev, function (e) { e.preventDefault(); e.stopPropagation(); dz.classList.add("is-over"); });
+        });
+        ["dragleave", "dragdrop", "drop"].forEach(function (ev) {
+            dz.addEventListener(ev, function (e) { e.preventDefault(); e.stopPropagation(); dz.classList.remove("is-over"); });
+        });
+        dz.addEventListener("drop", function (e) {
+            var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+            if (!f) return;
+            try { fi.files = e.dataTransfer.files; } catch (err) { }
+            setFile(f);
+        });
+
+        btn.addEventListener("click", function () {
+            if (busy) return;
+            if (!picked) { pick(); return; }
+
+            busy = true;
             btn.disabled = true;
             btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Импорт…';
-            $('impResult').innerHTML = '<div class="scn-skel"><span></span><span></span></div>';
-            try {
-                const fd = new FormData();
-                fd.append('file', picked);
-                const res = await fetch('/api/fstec/import', { method: 'POST', body: fd, credentials: 'same-origin' });
-                const data = await res.json();
-                if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
-                $('impResult').innerHTML = `<div class="scn-note scn-note--ok">
-                    <b>Импорт завершён.</b> Обработано: ${data.total ?? 0} · добавлено: ${data.added ?? 0} ·
-                    обновлено: ${data.updated ?? 0} · пропущено: ${data.skipped ?? 0} · ошибок: ${data.errors ?? 0}</div>`;
-                U.toast('Импорт выполнен: +' + (data.added ?? 0) + ' записей', 'ok');
-                fi.value = ''; setFile(null);
-                await loadAll();
-            } catch (e) {
-                $('impResult').innerHTML = `<div class="scn-note scn-note--bad"><b>Ошибка импорта.</b> ${U.esc(e.message)}</div>`;
-                U.toast('Ошибка импорта: ' + e.message, 'bad');
-            } finally {
-                btn.disabled = !picked;
-                btn.innerHTML = '<i class="fas fa-upload"></i> Импортировать';
-            }
+            $("impResult").innerHTML = '<div class="scn-skel"><span></span><span></span></div>';
+
+            var fd = new FormData();
+            fd.append("file", picked, picked.name);
+
+            fetch("/api/fstec/import", { method: "POST", body: fd, credentials: "same-origin" })
+                .then(function (res) {
+                    return res.text().then(function (txt) {
+                        var data = null;
+                        try { data = txt ? JSON.parse(txt) : null; } catch (e) { }
+                        if (!res.ok) throw new Error((data && data.error) || ("HTTP " + res.status + " " + res.statusText));
+                        return data || {};
+                    });
+                })
+                .then(function (d) {
+                    $("impResult").innerHTML = '<div class="scn-note scn-note--ok"><b>Импорт завершён.</b> ' +
+                        'Обработано: ' + (d.total != null ? d.total : 0) +
+                        ' · добавлено: ' + (d.added != null ? d.added : 0) +
+                        ' · обновлено: ' + (d.updated != null ? d.updated : 0) +
+                        ' · пропущено: ' + (d.skipped != null ? d.skipped : 0) +
+                        ' · ошибок: ' + (d.errors != null ? d.errors : 0) + '</div>';
+                    toast("Импорт выполнен: +" + (d.added != null ? d.added : 0) + " записей", "ok");
+                    fi.value = ""; setFile(null);
+                    return loadAll();
+                })
+                .catch(function (e) {
+                    $("impResult").innerHTML = '<div class="scn-note scn-note--bad"><b>Ошибка импорта.</b> ' + esc(e.message) + '</div>';
+                    toast("Ошибка импорта: " + e.message, "bad");
+                })
+                .then(function () {
+                    busy = false;
+                    btn.disabled = false;
+                    setFile(picked);
+                });
         });
+
+        setFile(null);
     }
 
-    $('btnAssess').addEventListener('click', async () => {
-        const b = $('btnAssess');
-        b.disabled = true; b.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Проверка…';
-        try {
-            const d = await U.api('/scanner/assess', { method: 'POST' });
-            U.toast('Оценка ФСТЭК: ' + d.total + ' находок · критических ' + d.critical + ' · высоких ' + d.high, d.critical ? 'warn' : 'ok');
-        } catch (e) { U.toast('Оценка не выполнена: ' + e.message, 'bad'); }
-        finally { b.disabled = false; b.innerHTML = '<i class="fas fa-shield-alt"></i> Проверить последнее сканирование'; }
+    /* ---------- CSV (клиентская выгрузка) ---------- */
+    var csvBtn = $("btnCsv");
+    if (csvBtn) csvBtn.addEventListener("click", function () {
+        if (!vulns.length) { toast("Каталог пуст — нечего выгружать", "warn"); return; }
+        var q = function (v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; };
+        var lines = [["BDU", "CVE", "Название", "Продукт", "Производитель", "Версия", "Критичность", "CVSS", "Устранение"].map(q).join(";")];
+        vulns.forEach(function (v) {
+            lines.push([v.bduId, v.cveId, v.title, v.product, v.vendor, v.version, v.severity, v.cvss, v.remediation].map(q).join(";"));
+        });
+        var blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "fstec-catalog.csv";
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+        toast("Выгружено записей: " + vulns.length, "ok");
     });
 
-    $('qVulns').addEventListener('input', renderVulns);
-    $('qThreats').addEventListener('input', renderThreats);
-    $('qIndustrial').addEventListener('input', renderIndustrial);
-    $('qExport').addEventListener('input', renderExport);
-    $('fVulns').addEventListener('click', e => {
-        const b = e.target.closest('.scn-fchip'); if (!b) return;
-        $('fVulns').querySelectorAll('.scn-fchip').forEach(x => x.classList.remove('is-on'));
-        b.classList.add('is-on'); sevFilter = b.dataset.sev; renderVulns();
+    /* ---------- оценка сканирования ---------- */
+    $("btnAssess").addEventListener("click", function () {
+        var b = $("btnAssess");
+        b.disabled = true;
+        b.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Проверка…';
+        api("/scanner/assess", { method: "POST" })
+            .then(function (d) {
+                toast("Оценка ФСТЭК: " + d.total + " находок · критических " + d.critical + " · высоких " + d.high, d.critical ? "warn" : "ok");
+            })
+            .catch(function (e) { toast("Оценка не выполнена: " + e.message, "bad"); })
+            .then(function () { b.disabled = false; b.innerHTML = '<i class="fas fa-shield-alt"></i> Проверить последнее сканирование'; });
     });
 
+    /* ---------- фильтры ---------- */
+    $("qVulns").addEventListener("input", renderVulns);
+    $("qThreats").addEventListener("input", renderThreats);
+    $("qIndustrial").addEventListener("input", renderIndustrial);
+    $("qExport").addEventListener("input", renderExport);
+    $("fVulns").addEventListener("click", function (e) {
+        var b = e.target.closest(".scn-fchip"); if (!b) return;
+        [].slice.call($("fVulns").querySelectorAll(".scn-fchip")).forEach(function (x) { x.classList.remove("is-on"); });
+        b.classList.add("is-on"); sevFilter = b.dataset.sev; renderVulns();
+    });
+
+    /* ---------- старт ---------- */
+    activate("vulns");
     loadAll();
 })();
 </script>
