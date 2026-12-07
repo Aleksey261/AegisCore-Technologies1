@@ -170,3 +170,16 @@ J:\AegisCore Technologies1\bin\Debug\net8.0\App_Data\AutoScans\scan_20261124_183
 J:\AegisCore Technologies1\bin\Debug\net8.0\App_Data\Reports\audit_2026-11-24_23-37-35.json
 J:\AegisCore Technologies1\bin\Debug\net8.0\App_Data\Reports\audit_2026-11-24_23-37-40.json
 J:\AegisCore Technologies1\bin\Debug\net8.0\App_Data\WindowsReports\windows-audit_2026-11-24_23-37-52.json
+J:\AegisCore Technologies1\bin\Debug\net8.0\BCrypt.Net-Next.dll
+J:\AegisCore Technologies1\bin\Debug\net8.0\System.Configuration.ConfigurationManager.dll
+J:\AegisCore Technologies1\bin\Debug\net8.0\System.Diagnostics.EventLog.dll
+J:\AegisCore Technologies1\bin\Debug\net8.0\System.Security.Cryptography.ProtectedData.dll
+J:\AegisCore Technologies1\bin\Debug\net8.0\runtimes\win\lib\net8.0\System.Diagnostics.EventLog.dll
+J:\AegisCore Technologies1\bin\Debug\net8.0\runtimes\win\lib\net8.0\System.Diagnostics.PerformanceCounter.dll
+J:\AegisCore Technologies1\bin\Debug\net8.0\App_Data\activity_log.json
+J:\AegisCore Technologies1\bin\Debug\net8.0\App_Data\users.json
+J:\AegisCore Technologies1\bin\Debug\net8.0\App_Data\assets.json
+J:\AegisCore Technologies1\bin\Debug\net8.0\App_Data\AutoScans\scan_20261201_123147.json
+J:\AegisCore Technologies1\bin\Debug\net8.0\App_Data\bdu_matches.json
+J:\AegisCore Technologies1\bin\Debug\net8.0\App_Data\Reports\audit_2026-12-01_16-29-34.json
+J:\AegisCore Technologies1\bin\Debug\net8.0\App_Data\Reports\audit_2026-12-01_16-30-49.json

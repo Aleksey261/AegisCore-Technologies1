@@ -1,0 +1,31 @@
+@using AegisCore.Models
+@model List<ActivityLogEntry>
+@{ ViewData["Title"] = "Журнал действий"; }
+<link rel="stylesheet" href="~/css/admin/admin-ui.css" />
+<div class="admin-wrap">
+    <h2>Журнал действий (@ViewBag.Total)</h2>
+    <form method="get" class="admin-toolbar">
+        <input type="datetime-local" name="from" value="@ViewBag.From" />
+        <input type="datetime-local" name="to" value="@ViewBag.To" />
+        <input name="user" value="@ViewBag.User" placeholder="Пользователь" />
+        <input name="action" value="@ViewBag.Action" placeholder="Действие" />
+        <input name="module" value="@ViewBag.Module" placeholder="Модуль" />
+        <button type="submit">Фильтр</button>
+        <a href="/admin/users"><button type="button">Пользователи</button></a>
+    </form>
+    <table class="admin-table">
+        <thead><tr><th>Время</th><th>Пользователь</th><th>Действие</th><th>Модуль</th><th>Детали</th><th>IP</th></tr></thead>
+        <tbody>
+        @foreach (var e in Model)
+        {
+            <tr><td>@e.Timestamp.ToString("dd.MM.yyyy HH:mm:ss")</td><td>@e.UserName</td><td>@e.Action</td><td>@e.Module</td><td>@e.Details</td><td>@e.IpAddress</td></tr>
+        }
+        </tbody>
+    </table>
+    <div class="pager">
+        @for (int p = 1; p <= (int)ViewBag.TotalPages; p++)
+        {
+            <a href="/admin/activity?page=@p"><button type="button" @(p == (int)ViewBag.Page ? "disabled" : "")>@p</button></a>
+        }
+    </div>
+</div>

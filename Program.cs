@@ -6,15 +6,17 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
 builder.Services.AddHttpClient();
 
-// Регистрация ML-сервисов
 builder.Services.AddSingleton<MLPipeline>();
 builder.Services.AddSingleton<ComplianceCalculator>();
 
-// Регистрация сервисов
 builder.Services.AddSingleton<SystemCollectorService>();
 builder.Services.AddSingleton<LocalScanAdapter>();
 builder.Services.AddSingleton<JsonDataStore>();
 builder.Services.AddSingleton<AuditService>();
+builder.Services.AddSingleton<ActivityLogService>();
+builder.Services.AddSingleton<UserService>();
+builder.Services.AddSingleton<AssetService>();
+builder.Services.AddSingleton<BduMatchService>();
 builder.Services.AddSingleton<ScannerService>();
 builder.Services.AddSingleton<FstecImportService>();
 builder.Services.AddSingleton<AssessmentService>();
@@ -24,6 +26,7 @@ builder.Services.AddSingleton<SystemMonitoringSettings>();
 builder.Services.AddSingleton<SystemMonitoringBackgroundService>();
 builder.Services.AddSingleton<FullSystemAuditService>();
 builder.Services.AddSingleton<WindowsNativeAuditService>();
+
 builder.Services.AddHostedService(sp => sp.GetRequiredService<SystemMonitoringBackgroundService>());
 
 builder.Services
@@ -33,35 +36,22 @@ builder.Services
         options.LoginPath = "/login";
         options.AccessDeniedPath = "/login";
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
+        options.SlidingExpiration = true;
     });
 
 builder.Services.AddAuthorization();
-builder.Services.AddHostedService<SystemMonitoringBackgroundService>();
 
 var app = builder.Build();
 
-// Правильная логика!
-if (app.Environment.IsDevelopment())
-{
-    app.UseDeveloperExceptionPage();
-}
-else
-{
-    app.UseExceptionHandler("/error");
-}
+if (app.Environment.IsDevelopment()) app.UseDeveloperExceptionPage();
+else app.UseExceptionHandler("/error");
 
 app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
-// Маршрут для Areas
-app.MapControllerRoute(
-    name: "areas",
-    pattern: "{area:exists}/{controller=Home}/{action=Index}/{id?}");
-
-app.MapControllerRoute(
-    name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}");
+app.MapControllerRoute(name: "areas", pattern: "{area:exists}/{controller=Home}/{action=Index}/{id?}");
+app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.Run();

@@ -5,28 +5,32 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - AegisCore</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-    
-    @* Подключаем CSS в зависимости от активного модуля *@
+
     @if (ViewBag.ActiveModule == "audit")
     {
-        <link rel="stylesheet" href="~/css/audit/site.css" />
+        <link rel="stylesheet" href="~/css/audit/site.css" asp-append-version="true" />
     }
     else if (ViewBag.ActiveModule == "scanner")
     {
-        <link rel="stylesheet" href="~/css/scanner/site.css" />
+        <link rel="stylesheet" href="~/css/audit/base.css" asp-append-version="true" />
+        <link rel="stylesheet" href="~/css/audit/components.css" asp-append-version="true" />
+        <link rel="stylesheet" href="~/css/audit/audit.css" asp-append-version="true" />
+        <link rel="stylesheet" href="~/css/audit/dark-theme.css" asp-append-version="true" />
+        <link rel="stylesheet" href="~/css/audit/responsive.css" asp-append-version="true" />
+        <link rel="stylesheet" href="~/css/scanner/site.css" asp-append-version="true" />
     }
     else if (ViewBag.ActiveModule == "reports")
     {
+        <link rel="stylesheet" href="~/css/audit/site.css" asp-append-version="true" />
         <link rel="stylesheet" href="~/css/reports/site.css" asp-append-version="true" />
-        <link rel="stylesheet" href="~/css/audit/site.css" /> @* наследуем базовые стили *@
     }
     else if (ViewBag.ActiveModule == "admin")
     {
-        <link rel="stylesheet" href="~/css/admin/site.css" />
+        <link rel="stylesheet" href="~/css/admin/site.css" asp-append-version="true" />
     }
     else
     {
-        <link rel="stylesheet" href="~/css/site.css" />
+        <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     }
 </head>
 <body>
@@ -132,6 +136,9 @@
                     </a>
                     <a href="/scanner/scans" class="@(ViewBag.ActiveSection == "scans" ? "active" : "")">
                         <i class="fas fa-history"></i> История
+                    </a>
+                    <a href="/scanner/bdu" class="@(ViewBag.ActiveSection == "bdu" ? "active" : "")">
+                        <i class="fas fa-server"></i> Активы и БДУ
                     </a>
                 </nav>
                 <a href="/dashboard" class="sidebar-back">

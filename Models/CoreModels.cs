@@ -1,7 +1,5 @@
 namespace AegisCore.Models;
 
-// === МОДЕЛИ СКАНЕРА ===
-
 public class ScanTarget
 {
     public string Id { get; set; } = Guid.NewGuid().ToString();
@@ -73,6 +71,13 @@ public class Vulnerability
     public double Cvss { get; set; }
     public string? Description { get; set; }
     public DateTime? PublishedDate { get; set; }
+    // === Новые поля Фазы 2 ===
+    public string? Remediation { get; set; }
+    public string? Category { get; set; }
+    public string? Requirements { get; set; }
+    public string? CvssVector { get; set; }
+    public string? ImportSource { get; set; }
+    public DateTime? ImportedAt { get; set; }
 }
 
 public class FstecThreat

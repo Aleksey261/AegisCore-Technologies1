@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("AegisCore.CSharp")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+4aa9bbe3d4b4dc2674d67ecb3ca88e5c56f30390")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+15301c2405dd2b11af990900cbc9ead5ee88dd76")]
 [assembly: System.Reflection.AssemblyProductAttribute("AegisCore.CSharp")]
 [assembly: System.Reflection.AssemblyTitleAttribute("AegisCore.CSharp")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

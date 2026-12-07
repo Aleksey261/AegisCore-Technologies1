@@ -1,4 +1,134 @@
 @model List<AegisCore.Models.ScanJob>
-<table><thead><tr><th>Job ID</th><th>Имя</th><th>Статус</th><th>Порты</th><th>Найдено</th><th>Начало</th></tr></thead><tbody>
-@foreach (var j in Model) { <tr><td>@j.JobId</td><td>@j.Name</td><td>@j.Status</td><td>@j.PortsScanned</td><td>@j.VulnerabilitiesFound</td><td>@j.StartedAt</td></tr> }
-</tbody></table>
+@{
+    ViewData["Title"] = "История сканирований";
+    var json = System.Text.Json.JsonSerializer.Serialize(Model ?? new List<AegisCore.Models.ScanJob>(),
+        new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase });
+}
+
+<div class="scn" id="scnRoot">
+    <div class="scn-page-head">
+        <div>
+            <span class="scn-eyebrow"><i class="fas fa-history"></i> Журнал заданий</span>
+            <h1 style="margin-top:12px">История сканирований</h1>
+            <p>Все прогоны сканера с профилем проверки, числом обойдённых портов и количеством находок. Нажмите строку, чтобы раскрыть карточку задания.</p>
+        </div>
+        <div class="scn-actions">
+            <a class="scn-btn scn-btn--primary" href="/scanner"><i class="fas fa-play"></i> Новое сканирование</a>
+            <a class="scn-btn scn-btn--link" href="/scanner/report/pdf" target="_blank" rel="noopener"><i class="fas fa-file-pdf"></i> Отчёт PDF</a>
+        </div>
+    </div>
+
+    <div class="scn-card">
+        <div class="scn-toolbar">
+            <div class="scn-search">
+                <i class="fas fa-magnifying-glass"></i>
+                <input type="search" id="jobSearch" placeholder="Поиск по Job ID или цели…" aria-label="Поиск" />
+            </div>
+            <div class="scn-filters" id="jobFilters">
+                <button class="scn-fchip is-on" data-status="" type="button">Все</button>
+                <button class="scn-fchip" data-status="COMPLETED" type="button">Завершённые</button>
+                <button class="scn-fchip" data-status="RUNNING" type="button">В работе</button>
+                <button class="scn-fchip" data-status="FAILED" type="button">С ошибкой</button>
+            </div>
+            <div class="scn-tool-right">
+                <div class="scn-select" style="min-width:172px">
+                    <select id="jobSort" aria-label="Сортировка">
+                        <option value="new">Сначала новые</option>
+                        <option value="old">Сначала старые</option>
+                        <option value="found">Больше находок</option>
+                        <option value="ports">Больше портов</option>
+                    </select>
+                    <i class="fas fa-arrow-down-wide-short"></i>
+                </div>
+                <label class="scn-switch"><input type="checkbox" id="jobCompact" /><span class="scn-switch__track"></span> Компактно</label>
+                <button class="scn-btn scn-btn--sm scn-btn--ghost" id="jobCsv" type="button"><i class="fas fa-file-csv"></i> CSV</button>
+            </div>
+        </div>
+        <div class="scn-tablewrap">
+            <table class="scn-table">
+                <thead>
+                    <tr>
+                        <th>Job ID</th><th>Цель</th><th>Профиль</th><th>Статус</th>
+                        <th style="text-align:right">Порты</th><th style="text-align:right">Найдено</th>
+                        <th>Начало</th><th>Длительность</th><th></th>
+                    </tr>
+                </thead>
+                <tbody id="jobRows"></tbody>
+            </table>
+        </div>
+        <div id="jobEmpty" hidden></div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+  const U = window.ScannerUI, root = document.getElementById("scnRoot");
+  const $ = (id) => document.getElementById(id);
+  const jobs = @Html.Raw(json);
+  let statusFilter = "";
+
+  U.density(root, $("jobCompact"));
+
+  function rows() {
+    const q = $("jobSearch").value.trim().toLowerCase();
+    let r = jobs.filter(j => {
+      if (statusFilter && String(j.status || "").toUpperCase() !== statusFilter) return false;
+      if (!q) return true;
+      return (String(j.jobId || "") + " " + String(j.name || "")).toLowerCase().indexOf(q) >= 0;
+    });
+    const t = (j) => new Date(j.createdAt || j.startedAt || 0).getTime();
+    const s = $("jobSort").value;
+    if (s === "new") r.sort((a, b) => t(b) - t(a));
+    if (s === "old") r.sort((a, b) => t(a) - t(b));
+    if (s === "found") r.sort((a, b) => (b.vulnerabilitiesFound || 0) - (a.vulnerabilitiesFound || 0));
+    if (s === "ports") r.sort((a, b) => (b.portsScanned || 0) - (a.portsScanned || 0));
+    return r;
+  }
+
+  function render() {
+    const r = rows(), tb = $("jobRows"), host = $("jobEmpty");
+    if (!r.length) {
+      tb.innerHTML = "";
+      host.hidden = false;
+      host.innerHTML = '<div class="scn-empty"><div class="scn-empty__icon"><i class="fas fa-satellite-dish"></i></div>' +
+        "<h4>" + (jobs.length ? "Ничего не найдено" : "Журнал пуст") + "</h4><p>" +
+        (jobs.length ? "Измените запрос или снимите фильтр статуса." : "Запустите первое сканирование в консоли сканера.") +
+        '</p><a class="scn-btn scn-btn--primary scn-btn--sm" href="/scanner"><i class="fas fa-play"></i> К сканеру</a></div>';
+      return;
+    }
+    host.hidden = true;
+    tb.innerHTML = r.map(j => {
+      const st = U.status(j.status);
+      return '<tr tabindex="0" data-job="' + U.esc(j.jobId) + '">' +
+        '<td class="scn-mono scn-strong">' + U.esc(j.jobId) + "</td>" +
+        "<td>" + U.esc(j.name || "—") + '<span class="scn-sub">' + U.esc(j.currentStep || "") + "</span></td>" +
+        '<td class="scn-mono">' + U.esc(j.scanMode || "—") + "</td>" +
+        '<td><span class="scn-pill ' + st.cls + '"><i class="fas ' + st.icon + '"></i>' + st.label + "</span></td>" +
+        '<td class="scn-num">' + (j.portsScanned == null ? "—" : j.portsScanned) + "</td>" +
+        '<td class="scn-num">' + (j.vulnerabilitiesFound == null ? "—" : j.vulnerabilitiesFound) + "</td>" +
+        '<td class="scn-mono">' + U.fmtDate(j.startedAt || j.createdAt) + "</td>" +
+        '<td class="scn-mono">' + U.duration(j.startedAt || j.createdAt, j.completedAt) + "</td>" +
+        '<td><button class="scn-rowbtn" type="button">Детали</button></td></tr>';
+    }).join("");
+  }
+
+  $("jobSearch").addEventListener("input", render);
+  $("jobSort").addEventListener("change", render);
+  $("jobFilters").addEventListener("click", e => {
+    const b = e.target.closest(".scn-fchip"); if (!b) return;
+    $("jobFilters").querySelectorAll(".scn-fchip").forEach(x => x.classList.remove("is-on"));
+    b.classList.add("is-on"); statusFilter = b.dataset.status; render();
+  });
+  $("jobRows").addEventListener("click", e => { const tr = e.target.closest("tr[data-job]"); if (tr) U.jobDrawer(tr.dataset.job); });
+  $("jobRows").addEventListener("keydown", e => { if (e.key === "Enter") { const tr = e.target.closest("tr[data-job]"); if (tr) U.jobDrawer(tr.dataset.job); } });
+  $("jobCsv").addEventListener("click", () => {
+    const r = rows().map(j => [j.jobId, j.name, j.scanMode, j.status, j.portsScanned, j.vulnerabilitiesFound, U.fmtDate(j.startedAt || j.createdAt)]);
+    if (!r.length) { U.toast("Нечего экспортировать", "warn"); return; }
+    U.csv("aegis-scans.csv", ["Job ID", "Цель", "Профиль", "Статус", "Порты", "Найдено", "Начало"], r);
+  });
+
+  render();
+})();
+</script>
+}

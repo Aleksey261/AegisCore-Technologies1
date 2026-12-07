@@ -1,16 +1,554 @@
-@{ ViewData["Title"] = "Сканер"; }
-<h1>Сканер безопасности</h1>
-<div class="toolbar">
-    <input id="scanTarget" value="127.0.0.1" />
-    <button class="btn" onclick="startScan()">Запустить сканирование</button>
-    <button class="btn secondary" onclick="assessScan()">Проверить по ФСТЭК</button>
-    <a class="btn secondary" href="/scanner/report/pdf">Отчёт PDF</a>
+@{
+    ViewData["Title"] = "Сканер безопасности";
+}
+
+<div class="scn" id="scnRoot">
+
+    <section class="scn-hero">
+        <div class="scn-hero__text">
+            <span class="scn-eyebrow"><i class="fas fa-satellite-dish"></i> Активная разведка периметра</span>
+            <h1 class="scn-title">Сканер безопасности</h1>
+            <p class="scn-lead">Проверка узлов, открытых портов и сетевых сервисов с последующим сопоставлением находок с БДУ ФСТЭК и оценкой соответствия требованиям защиты информации.</p>
+            <div class="scn-hero__meta">
+                <span class="scn-chip scn-chip--live"><span class="scn-dot"></span> Ядро сканера активно</span>
+                <span class="scn-chip"><i class="fas fa-network-wired"></i> 16 портов в профиле</span>
+                <span class="scn-chip"><i class="fas fa-microchip"></i> TCP-connect</span>
+                <span class="scn-chip"><i class="far fa-clock"></i> <span id="scnClock">--:--:--</span></span>
+            </div>
+        </div>
+        <div class="scn-radar" aria-hidden="true">
+            <div class="scn-radar__rings"></div>
+            <div class="scn-radar__grid"></div>
+            <div class="scn-radar__sweep"></div>
+            <span class="scn-blip" style="--x:64%;--y:32%;--d:.2s"></span>
+            <span class="scn-blip scn-blip--warn" style="--x:36%;--y:58%;--d:1.1s"></span>
+            <span class="scn-blip scn-blip--bad" style="--x:72%;--y:66%;--d:2s"></span>
+            <span class="scn-blip" style="--x:26%;--y:30%;--d:2.7s"></span>
+            <span class="scn-blip" style="--x:52%;--y:78%;--d:1.6s"></span>
+        </div>
+    </section>
+
+    <section class="scn-console">
+        <form class="scn-console__form" id="scnForm" autocomplete="off">
+            <div class="scn-field">
+                <label for="scnTarget">Цель сканирования</label>
+                <div class="scn-input">
+                    <i class="fas fa-crosshairs"></i>
+                    <input id="scnTarget" name="target" value="127.0.0.1" spellcheck="false" placeholder="IP, диапазон или CIDR" />
+                </div>
+                <div class="scn-presets">
+                    <button type="button" class="scn-mini" data-target="127.0.0.1">localhost</button>
+                    <button type="button" class="scn-mini" data-target="192.168.1.1">шлюз</button>
+                    <button type="button" class="scn-mini" data-target="10.0.1.0/24">сегмент</button>
+                    <button type="button" class="scn-mini" data-target="192.168.0.0/24">LAN</button>
+                </div>
+            </div>
+
+            <div class="scn-field">
+                <label for="scnMode">Профиль проверки</label>
+                <div class="scn-select">
+                    <select id="scnMode" name="scanMode">
+                        <option value="C1">C1 — быстрый обход</option>
+                        <option value="C2">C2 — стандартный</option>
+                        <option value="C3">C3 — полный аудит</option>
+                    </select>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+                <div class="scn-presets">
+                    <span class="scn-chip" style="font-size:11.5px"><i class="fas fa-gauge-high"></i> 16 портов · ~6 с</span>
+                </div>
+            </div>
+
+            <div class="scn-actions">
+                <button type="submit" class="scn-btn scn-btn--primary" id="scnStart"><i class="fas fa-play"></i> Запустить сканирование</button>
+                <button type="button" class="scn-btn scn-btn--ghost" id="scnAssess"><i class="fas fa-shield-halved"></i> Проверить по ФСТЭК</button>
+                <a class="scn-btn scn-btn--link" href="/scanner/report/pdf" target="_blank" rel="noopener"><i class="fas fa-file-pdf"></i> Отчёт PDF</a>
+            </div>
+        </form>
+
+        <div class="scn-progress" id="scnProgress" data-state="idle">
+            <div class="scn-progress__head">
+                <span class="scn-progress__label" id="scnProgressLabel"><i class="fas fa-circle-pause"></i> Готов к сканированию</span>
+                <span class="scn-progress__pct" id="scnProgressPct">0%</span>
+            </div>
+            <div class="scn-progress__track"><div class="scn-progress__bar" id="scnProgressBar"></div></div>
+            <div class="scn-progress__steps" id="scnSteps">
+                <span class="scn-step" data-step="0"><i class="fas fa-circle"></i> Инвентаризация узла</span>
+                <span class="scn-step" data-step="1"><i class="fas fa-circle"></i> Обход портов</span>
+                <span class="scn-step" data-step="2"><i class="fas fa-circle"></i> Сопоставление с БДУ</span>
+                <span class="scn-step" data-step="3"><i class="fas fa-circle"></i> Формирование отчёта</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="scn-kpis">
+        <article class="scn-kpi" style="--kpi-accent:var(--indigo)">
+            <div class="scn-kpi__top"><span class="scn-kpi__label">Сканирований</span><span class="scn-kpi__icon"><i class="fas fa-list-check"></i></span></div>
+            <div class="scn-kpi__value" id="kTotal">0</div>
+            <div class="scn-kpi__sub">всего заданий в журнале</div>
+            <div class="scn-kpi__spark" id="sparkTotal"></div>
+        </article>
+        <article class="scn-kpi" style="--kpi-accent:var(--green)">
+            <div class="scn-kpi__top"><span class="scn-kpi__label">Завершено</span><span class="scn-kpi__icon"><i class="fas fa-circle-check"></i></span></div>
+            <div class="scn-kpi__value" id="kDone">0</div>
+            <div class="scn-kpi__sub" id="kDoneSub">успешных прогонов</div>
+            <div class="scn-kpi__spark" id="sparkDone"></div>
+        </article>
+        <article class="scn-kpi" style="--kpi-accent:var(--cyan)">
+            <div class="scn-kpi__top"><span class="scn-kpi__label">Портов</span><span class="scn-kpi__icon"><i class="fas fa-network-wired"></i></span></div>
+            <div class="scn-kpi__value" id="kPorts">0</div>
+            <div class="scn-kpi__sub">проверено суммарно</div>
+            <div class="scn-kpi__spark" id="sparkPorts"></div>
+        </article>
+        <article class="scn-kpi" style="--kpi-accent:var(--amber)">
+            <div class="scn-kpi__top"><span class="scn-kpi__label">Находок</span><span class="scn-kpi__icon"><i class="fas fa-triangle-exclamation"></i></span></div>
+            <div class="scn-kpi__value" id="kFound">0</div>
+            <div class="scn-kpi__sub">открытых сервисов</div>
+            <div class="scn-kpi__spark" id="sparkFound"></div>
+        </article>
+        <article class="scn-kpi" style="--kpi-accent:var(--crimson)">
+            <div class="scn-kpi__top"><span class="scn-kpi__label">Критических</span><span class="scn-kpi__icon"><i class="fas fa-radiation"></i></span></div>
+            <div class="scn-kpi__value" id="kCrit">0</div>
+            <div class="scn-kpi__sub" id="kCritSub">высоких: 0</div>
+            <div class="scn-kpi__spark" id="sparkCrit"></div>
+        </article>
+    </section>
+
+    <div class="scn-tabs" role="tablist">
+        <button class="scn-tab is-active" data-tab="jobs" role="tab" aria-selected="true" type="button"><i class="fas fa-list-check"></i> Сканирования <span class="scn-tab__count" id="cntJobs">0</span></button>
+        <button class="scn-tab" data-tab="vulns" role="tab" aria-selected="false" type="button"><i class="fas fa-bug"></i> Уязвимости <span class="scn-tab__count" id="cntVulns">0</span></button>
+        <button class="scn-tab" data-tab="reports" role="tab" aria-selected="false" type="button"><i class="fas fa-file-lines"></i> Отчёты <span class="scn-tab__count" id="cntReports">0</span></button>
+        <span class="scn-tabs__ink" id="tabInk"></span>
+    </div>
+
+    <!-- JOBS -->
+    <section class="scn-panel is-active" id="panel-jobs">
+        <div class="scn-card">
+            <div class="scn-toolbar">
+                <div class="scn-search">
+                    <i class="fas fa-magnifying-glass"></i>
+                    <input type="search" id="jobSearch" placeholder="Поиск по Job ID или цели…" aria-label="Поиск сканирований" />
+                </div>
+                <div class="scn-filters" id="jobFilters">
+                    <button class="scn-fchip is-on" data-status="" type="button">Все</button>
+                    <button class="scn-fchip" data-status="COMPLETED" type="button">Завершённые</button>
+                    <button class="scn-fchip" data-status="RUNNING" type="button">В работе</button>
+                    <button class="scn-fchip" data-status="FAILED" type="button">С ошибкой</button>
+                </div>
+                <div class="scn-tool-right">
+                    <div class="scn-select" style="min-width:172px">
+                        <select id="jobSort" aria-label="Сортировка">
+                            <option value="new">Сначала новые</option>
+                            <option value="old">Сначала старые</option>
+                            <option value="found">Больше находок</option>
+                            <option value="ports">Больше портов</option>
+                        </select>
+                        <i class="fas fa-arrow-down-wide-short"></i>
+                    </div>
+                    <label class="scn-switch"><input type="checkbox" id="jobCompact" /><span class="scn-switch__track"></span> Компактно</label>
+                    <label class="scn-switch"><input type="checkbox" id="jobAuto" /><span class="scn-switch__track"></span> Автообновление</label>
+                    <button class="scn-btn scn-btn--sm scn-btn--ghost" id="jobReload" type="button"><i class="fas fa-rotate"></i> Обновить</button>
+                    <button class="scn-btn scn-btn--sm scn-btn--ghost" id="jobCsv" type="button"><i class="fas fa-file-csv"></i> CSV</button>
+                </div>
+            </div>
+            <div class="scn-tablewrap">
+                <table class="scn-table">
+                    <thead>
+                        <tr>
+                            <th>Job ID</th><th>Цель</th><th>Профиль</th><th>Статус</th>
+                            <th style="text-align:right">Порты</th><th style="text-align:right">Найдено</th>
+                            <th>Начало</th><th>Длительность</th><th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="jobRows"></tbody>
+                </table>
+            </div>
+            <div id="jobEmpty" hidden></div>
+        </div>
+    </section>
+
+    <!-- VULNS -->
+    <section class="scn-panel" id="panel-vulns">
+        <div class="scn-card">
+            <div class="scn-toolbar">
+                <div class="scn-search">
+                    <i class="fas fa-magnifying-glass"></i>
+                    <input type="search" id="vulnSearch" placeholder="Поиск по BDU, CVE, продукту…" aria-label="Поиск уязвимостей" />
+                </div>
+                <div class="scn-filters" id="vulnFilters">
+                    <button class="scn-fchip is-on" data-sev="" type="button">Все</button>
+                    <button class="scn-fchip" data-sev="Критический" type="button">Критические</button>
+                    <button class="scn-fchip" data-sev="Высокий" type="button">Высокие</button>
+                    <button class="scn-fchip" data-sev="Средний" type="button">Средние</button>
+                    <button class="scn-fchip" data-sev="Низкий" type="button">Низкие</button>
+                </div>
+                <div class="scn-tool-right">
+                    <div class="scn-range">
+                        <span>CVSS ≥</span>
+                        <input type="range" id="vulnCvss" min="0" max="10" step="0.5" value="0" aria-label="Минимальный CVSS" />
+                        <b id="vulnCvssVal">0.0</b>
+                    </div>
+                    <button class="scn-btn scn-btn--sm scn-btn--ghost" id="vulnMatch" type="button"><i class="fas fa-link"></i> Сопоставить с активами</button>
+                    <button class="scn-btn scn-btn--sm scn-btn--ghost" id="vulnCsv" type="button"><i class="fas fa-file-csv"></i> CSV</button>
+                </div>
+            </div>
+            <div class="scn-tablewrap">
+                <table class="scn-table">
+                    <thead>
+                        <tr><th>BDU / CVE</th><th>Уязвимость</th><th>Продукт</th><th>Производитель</th><th>CVSS</th><th>Критичность</th><th></th></tr>
+                    </thead>
+                    <tbody id="vulnRows"></tbody>
+                </table>
+            </div>
+            <div id="vulnEmpty" hidden></div>
+        </div>
+    </section>
+
+    <!-- REPORTS -->
+    <section class="scn-panel" id="panel-reports">
+        <div class="scn-reports">
+            <a class="scn-report" href="/scanner/reports" target="_blank" rel="noopener">
+                <span class="scn-report__ico"><i class="fas fa-file-code"></i></span>
+                <h4>Сводный HTML-отчёт</h4>
+                <p>Полная выгрузка по сканированиям, находкам и рекомендациям в интерактивном виде.</p>
+                <span class="scn-report__go">Открыть <i class="fas fa-chevron-right"></i></span>
+            </a>
+            <a class="scn-report scn-report--pdf" href="/scanner/report/pdf" target="_blank" rel="noopener">
+                <span class="scn-report__ico"><i class="fas fa-file-pdf"></i></span>
+                <h4>Отчёт PDF</h4>
+                <p>Печатная форма для приложения к акту проверки и передачи регулятору.</p>
+                <span class="scn-report__go">Скачать <i class="fas fa-chevron-right"></i></span>
+            </a>
+            <a class="scn-report scn-report--json" href="/api/scanner/jobs" target="_blank" rel="noopener">
+                <span class="scn-report__ico"><i class="fas fa-code"></i></span>
+                <h4>Данные JSON</h4>
+                <p>Машиночитаемый журнал заданий и статистика для интеграции с SIEM.</p>
+                <span class="scn-report__go">Открыть API <i class="fas fa-chevron-right"></i></span>
+            </a>
+            <a class="scn-report scn-report--audit" href="/Reports?section=hardware">
+                <span class="scn-report__ico"><i class="fas fa-server"></i></span>
+                <h4>Аудит железа и ПО</h4>
+                <p>Инвентаризация оборудования, драйверов и обновлений в модуле отчётов.</p>
+                <span class="scn-report__go">Перейти <i class="fas fa-chevron-right"></i></span>
+            </a>
+        </div>
+
+        <div class="scn-card">
+            <div class="scn-card__head">
+                <span class="scn-card__title"><i class="fas fa-folder-open"></i> Сохранённые сканы</span>
+                <button class="scn-btn scn-btn--sm scn-btn--ghost" id="repReload" type="button"><i class="fas fa-rotate"></i> Обновить</button>
+            </div>
+            <div class="scn-filelist" id="repList"></div>
+            <div id="repEmpty" hidden></div>
+        </div>
+    </section>
 </div>
-<pre id="scanResult" class="console">Готов к сканированию.</pre>
-<div class="tabs">
-    <button onclick="loadTab('/scanner/scans')">Сканирования</button>
-    <button onclick="loadTab('/scanner/vulnerabilities')">Уязвимости</button>
-    <button onclick="loadTab('/scanner/reports')">Отчёты</button>
-</div>
-<div id="moduleContent"></div>
-@section Scripts { <script src="/js/scanner.js"></script> }
+
+@section Scripts {
+<script>
+(function () {
+  const U = window.ScannerUI;
+  const root = document.getElementById("scnRoot");
+  const $ = (id) => document.getElementById(id);
+
+  let jobs = [], vulns = [], reports = [];
+  let jobStatus = "", vulnSev = "", autoTimer = null, busy = false;
+
+  U.clock($("scnClock"));
+  U.density(root, $("jobCompact"));
+  $("jobAuto").checked = U.refreshPref();
+
+  const tabsApi = U.tabs(root, (name) => {
+    if (name === "vulns" && !vulns.length) loadVulns();
+    if (name === "reports" && !reports.length) loadReports();
+  });
+
+  /* ---------- empty helper ---------- */
+  function empty(host, icon, title, text, actionHtml) {
+    host.hidden = false;
+    host.innerHTML = '<div class="scn-empty"><div class="scn-empty__icon"><i class="fas ' + icon + '"></i></div>' +
+      "<h4>" + U.esc(title) + "</h4><p>" + U.esc(text) + "</p>" + (actionHtml || "") + "</div>";
+  }
+
+  /* ---------- jobs ---------- */
+  function filteredJobs() {
+    const q = $("jobSearch").value.trim().toLowerCase();
+    let rows = jobs.filter(j => {
+      if (jobStatus && String(j.status || "").toUpperCase() !== jobStatus) return false;
+      if (!q) return true;
+      return (String(j.jobId || "") + " " + String(j.name || "")).toLowerCase().indexOf(q) >= 0;
+    });
+    const s = $("jobSort").value;
+    const t = (j) => new Date(j.createdAt || j.startedAt || 0).getTime();
+    if (s === "new") rows.sort((a, b) => t(b) - t(a));
+    if (s === "old") rows.sort((a, b) => t(a) - t(b));
+    if (s === "found") rows.sort((a, b) => (b.vulnerabilitiesFound || 0) - (a.vulnerabilitiesFound || 0));
+    if (s === "ports") rows.sort((a, b) => (b.portsScanned || 0) - (a.portsScanned || 0));
+    return rows;
+  }
+
+  function renderJobs() {
+    const rows = filteredJobs();
+    const tb = $("jobRows"), host = $("jobEmpty");
+    $("cntJobs").textContent = jobs.length;
+    if (!rows.length) {
+      tb.innerHTML = "";
+      empty(host, "fa-satellite-dish", jobs.length ? "Ничего не найдено" : "Журнал пуст",
+        jobs.length ? "Измените поисковый запрос или снимите фильтр статуса." : "Запустите первое сканирование — результат появится здесь.",
+        jobs.length ? "" : '<button class="scn-btn scn-btn--primary scn-btn--sm" type="button" onclick="document.getElementById(\'scnTarget\').focus()"><i class="fas fa-play"></i> К запуску</button>');
+      return;
+    }
+    host.hidden = true;
+    tb.innerHTML = rows.map(j => {
+      const st = U.status(j.status);
+      return '<tr tabindex="0" data-job="' + U.esc(j.jobId) + '">' +
+        '<td class="scn-mono scn-strong">' + U.esc(j.jobId) + "</td>" +
+        "<td>" + U.esc(j.name || "—") + '<span class="scn-sub">' + U.esc(j.currentStep || "") + "</span></td>" +
+        '<td class="scn-mono">' + U.esc(j.scanMode || "—") + "</td>" +
+        '<td><span class="scn-pill ' + st.cls + '"><i class="fas ' + st.icon + '"></i>' + st.label + "</span></td>" +
+        '<td class="scn-num">' + (j.portsScanned == null ? "—" : j.portsScanned) + "</td>" +
+        '<td class="scn-num">' + (j.vulnerabilitiesFound == null ? "—" : j.vulnerabilitiesFound) + "</td>" +
+        '<td class="scn-mono">' + U.fmtDate(j.startedAt || j.createdAt) + "</td>" +
+        '<td class="scn-mono">' + U.duration(j.startedAt || j.createdAt, j.completedAt) + "</td>" +
+        '<td><button class="scn-rowbtn" type="button">Детали</button></td></tr>';
+    }).join("");
+  }
+
+  async function loadJobs(silent) {
+    try {
+      const d = await U.api("/api/scanner/jobs");
+      jobs = d.items || [];
+      const s = d.stats || {};
+      U.countUp($("kTotal"), s.total); U.countUp($("kDone"), s.completed);
+      U.countUp($("kPorts"), s.ports); U.countUp($("kFound"), s.found);
+      U.countUp($("kCrit"), s.critical);
+      $("kCritSub").textContent = "высоких: " + (s.high || 0);
+      $("kDoneSub").textContent = (s.running || 0) + " в работе · " + (s.failed || 0) + " с ошибкой";
+      const tr = (d.trend && d.trend.length ? d.trend : [0, 0, 0, 0, 0, 0]);
+      U.spark($("sparkTotal"), tr.map((v, i) => i + 1));
+      U.spark($("sparkDone"), tr.map(v => v + 1));
+      U.spark($("sparkPorts"), tr.map(() => 16));
+      U.spark($("sparkFound"), tr);
+      U.spark($("sparkCrit"), tr.map(v => Math.round(v / 2)));
+      renderJobs();
+      if (!silent) U.toast("Журнал обновлён: " + jobs.length + " записей", "ok");
+    } catch (e) {
+      jobs = [];
+      renderJobs();
+      empty($("jobEmpty"), "fa-plug-circle-xmark", "Нет связи с API", e.message, "");
+      if (!silent) U.toast("Не удалось загрузить журнал: " + e.message, "bad");
+    }
+  }
+
+  /* ---------- vulns ---------- */
+  function filteredVulns() {
+    const q = $("vulnSearch").value.trim().toLowerCase();
+    const min = Number($("vulnCvss").value);
+    return vulns.filter(v => {
+      if (vulnSev && U.sev(v.severity).label !== vulnSev) return false;
+      if ((Number(v.cvss) || 0) < min) return false;
+      if (!q) return true;
+      return (String(v.bduId || "") + " " + String(v.cveId || "") + " " + String(v.title || "") + " " +
+        String(v.product || "") + " " + String(v.vendor || "")).toLowerCase().indexOf(q) >= 0;
+    });
+  }
+
+  function renderVulns() {
+    const rows = filteredVulns();
+    const tb = $("vulnRows"), host = $("vulnEmpty");
+    $("cntVulns").textContent = vulns.length;
+    if (!rows.length) {
+      tb.innerHTML = "";
+      empty(host, "fa-shield-halved", vulns.length ? "Под фильтр ничего не попало" : "Каталог БДУ пуст",
+        vulns.length ? "Снизьте порог CVSS или сбросьте фильтр критичности." : "Импортируйте выгрузку БДУ ФСТЭК в модуле ФСТЭК.",
+        '<a class="scn-btn scn-btn--ghost scn-btn--sm" href="/fstec"><i class="fas fa-database"></i> Импорт БДУ</a>');
+      return;
+    }
+    host.hidden = true;
+    tb.innerHTML = rows.map((v, i) => {
+      const s = U.sev(v.severity);
+      return '<tr tabindex="0" data-vuln="' + i + '">' +
+        '<td class="scn-mono scn-strong">' + U.esc(v.bduId || "—") + '<span class="scn-sub">' + U.esc(v.cveId || "") + "</span></td>" +
+        "<td>" + U.esc(v.title || "—") + "</td>" +
+        '<td class="scn-strong">' + U.esc(v.product || "—") + "</td>" +
+        "<td>" + U.esc(v.vendor || "—") + "</td>" +
+        "<td>" + U.cvssHtml(v.cvss) + "</td>" +
+        '<td><span class="scn-sev ' + s.cls + '">' + s.label + "</span></td>" +
+        '<td><button class="scn-rowbtn" type="button">Карточка</button></td></tr>';
+    }).join("");
+    tb.querySelectorAll("tr").forEach(tr => {
+      const open = () => U.vulnDrawer(rows[Number(tr.dataset.vuln)]);
+      tr.addEventListener("click", open);
+      tr.addEventListener("keydown", e => { if (e.key === "Enter") open(); });
+    });
+  }
+
+  async function loadVulns() {
+    $("vulnRows").innerHTML = '<tr><td colspan="7"><div class="scn-skel"><span></span><span></span><span></span></div></td></tr>';
+    try {
+      const d = await U.api("/api/scanner/vulnerabilities");
+      vulns = d.items || [];
+      renderVulns();
+    } catch (e) {
+      vulns = [];
+      renderVulns();
+      U.toast("Каталог БДУ недоступен: " + e.message, "bad");
+    }
+  }
+
+  /* ---------- reports ---------- */
+  async function loadReports() {
+    $("repList").innerHTML = '<div class="scn-skel"><span></span><span></span><span></span></div>';
+    try {
+      const d = await U.api("/api/ml-analysis/scans?limit=25");
+      reports = (d && d.files) || [];
+      $("cntReports").textContent = reports.length;
+      if (!reports.length) {
+        $("repList").innerHTML = "";
+        empty($("repEmpty"), "fa-folder-open", "Сохранённых сканов пока нет",
+          "Файлы появятся в App_Data/AutoScans после автоматического мониторинга.", "");
+        return;
+      }
+      $("repEmpty").hidden = true;
+      $("repList").innerHTML = reports.map(f =>
+        '<a class="scn-file" href="/api/ml-analysis/scans/' + encodeURIComponent(f.fileName) + '" target="_blank" rel="noopener">' +
+        '<span class="scn-file__ico"><i class="fas fa-file-code"></i></span>' +
+        '<span><span class="scn-file__name">' + U.esc(f.fileName) + "</span>" +
+        '<span class="scn-file__meta">' + U.fmtDate(f.createdAt) + " · " + ((f.size || 0) / 1024).toFixed(1) + " КБ</span></span>" +
+        '<span class="scn-file__go">Открыть <i class="fas fa-chevron-right"></i></span></a>').join("");
+    } catch (e) {
+      reports = [];
+      $("repList").innerHTML = "";
+      empty($("repEmpty"), "fa-folder-open", "Каталог сканов недоступен", e.message, "");
+    }
+  }
+
+  /* ---------- progress ---------- */
+  function setProgress(state, pct, label, step) {
+    const p = $("scnProgress");
+    p.dataset.state = state;
+    $("scnProgressBar").style.width = pct + "%";
+    $("scnProgressPct").textContent = Math.round(pct) + "%";
+    const icons = { idle: "fa-circle-pause", running: "fa-circle-notch fa-spin", done: "fa-circle-check", error: "fa-circle-exclamation" };
+    $("scnProgressLabel").innerHTML = '<i class="fas ' + icons[state] + '"></i> ' + U.esc(label);
+    $("scnSteps").querySelectorAll(".scn-step").forEach(el => {
+      const i = Number(el.dataset.step);
+      el.classList.toggle("is-done", state === "done" || i < step);
+      el.classList.toggle("is-active", state === "running" && i === step);
+    });
+    root.classList.toggle("is-scanning", state === "running");
+  }
+
+  /* ---------- scan ---------- */
+  async function startScan(e) {
+    if (e) e.preventDefault();
+    if (busy) return;
+    const target = $("scnTarget").value.trim();
+    if (!target) { U.toast("Укажите цель сканирования", "warn"); $("scnTarget").focus(); return; }
+    busy = true;
+    $("scnStart").disabled = true;
+    $("scnStart").innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Сканирование…';
+    setProgress("running", 8, "Инвентаризация узла " + target, 0);
+    U.toast("Запущено сканирование " + target, "info");
+
+    let pct = 8, step = 0;
+    const timer = setInterval(() => {
+      pct = Math.min(92, pct + Math.random() * 9 + 3);
+      step = pct < 30 ? 0 : pct < 68 ? 1 : pct < 88 ? 2 : 3;
+      const labels = ["Инвентаризация узла " + target, "Обход портов " + target, "Сопоставление с БДУ ФСТЭК", "Формирование отчёта"];
+      setProgress("running", pct, labels[step], step);
+    }, 420);
+
+    try {
+      const d = await U.postForm("/scanner/start", { target: target, scanMode: $("scnMode").value });
+      clearInterval(timer);
+      setProgress("done", 100, "Готово · " + d.jobId + " · найдено " + (d.vulnerabilitiesFound || 0), 4);
+      U.toast("Сканирование завершено: " + (d.vulnerabilitiesFound || 0) + " находок", "ok");
+      await loadJobs(true);
+      tabsApi.activate("jobs");
+    } catch (err) {
+      clearInterval(timer);
+      setProgress("error", 100, "Ошибка сканирования", 0);
+      U.toast("Ошибка: " + err.message, "bad");
+    } finally {
+      busy = false;
+      $("scnStart").disabled = false;
+      $("scnStart").innerHTML = '<i class="fas fa-play"></i> Запустить сканирование';
+    }
+  }
+
+  /* ---------- events ---------- */
+  $("scnForm").addEventListener("submit", startScan);
+  document.querySelectorAll(".scn-mini[data-target]").forEach(b =>
+    b.addEventListener("click", () => { $("scnTarget").value = b.dataset.target; $("scnTarget").focus(); }));
+
+  $("scnAssess").addEventListener("click", async () => {
+    const btn = $("scnAssess");
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Проверка…';
+    try {
+      const d = await U.api("/scanner/assess", { method: "POST" });
+      U.toast("Оценка ФСТЭК: " + d.total + " находок · критических " + d.critical + " · высоких " + d.high, d.critical ? "warn" : "ok");
+      await loadVulns();
+      tabsApi.activate("vulns");
+    } catch (e) { U.toast("Оценка не выполнена: " + e.message, "bad"); }
+    finally { btn.disabled = false; btn.innerHTML = '<i class="fas fa-shield-halved"></i> Проверить по ФСТЭК'; }
+  });
+
+  $("jobSearch").addEventListener("input", renderJobs);
+  $("jobSort").addEventListener("change", renderJobs);
+  $("jobFilters").addEventListener("click", e => {
+    const b = e.target.closest(".scn-fchip"); if (!b) return;
+    $("jobFilters").querySelectorAll(".scn-fchip").forEach(x => x.classList.remove("is-on"));
+    b.classList.add("is-on"); jobStatus = b.dataset.status; renderJobs();
+  });
+  $("jobRows").addEventListener("click", e => {
+    const tr = e.target.closest("tr[data-job]"); if (tr) U.jobDrawer(tr.dataset.job);
+  });
+  $("jobRows").addEventListener("keydown", e => {
+    if (e.key !== "Enter") return;
+    const tr = e.target.closest("tr[data-job]"); if (tr) U.jobDrawer(tr.dataset.job);
+  });
+  $("jobReload").addEventListener("click", () => loadJobs(false));
+  $("jobCsv").addEventListener("click", () => {
+    const rows = filteredJobs().map(j => [j.jobId, j.name, j.scanMode, j.status, j.portsScanned, j.vulnerabilitiesFound, U.fmtDate(j.startedAt || j.createdAt), U.duration(j.startedAt || j.createdAt, j.completedAt)]);
+    if (!rows.length) { U.toast("Нечего экспортировать", "warn"); return; }
+    U.csv("aegis-scans.csv", ["Job ID", "Цель", "Профиль", "Статус", "Порты", "Найдено", "Начало", "Длительность"], rows);
+  });
+
+  function applyAuto() {
+    if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+    U.setRefreshPref($("jobAuto").checked);
+    if ($("jobAuto").checked) autoTimer = setInterval(() => { if (!busy) loadJobs(true); }, 15000);
+  }
+  $("jobAuto").addEventListener("change", () => { applyAuto(); U.toast($("jobAuto").checked ? "Автообновление включено (15 с)" : "Автообновление выключено", "info"); });
+  applyAuto();
+
+  $("vulnSearch").addEventListener("input", renderVulns);
+  $("vulnCvss").addEventListener("input", () => { $("vulnCvssVal").textContent = Number($("vulnCvss").value).toFixed(1); renderVulns(); });
+  $("vulnFilters").addEventListener("click", e => {
+    const b = e.target.closest(".scn-fchip"); if (!b) return;
+    $("vulnFilters").querySelectorAll(".scn-fchip").forEach(x => x.classList.remove("is-on"));
+    b.classList.add("is-on"); vulnSev = b.dataset.sev; renderVulns();
+  });
+  $("vulnCsv").addEventListener("click", () => {
+    const rows = filteredVulns().map(v => [v.bduId, v.cveId, v.title, v.product, v.vendor, v.cvss, v.severity]);
+    if (!rows.length) { U.toast("Нечего экспортировать", "warn"); return; }
+    U.csv("aegis-bdu.csv", ["BDU", "CVE", "Название", "Продукт", "Производитель", "CVSS", "Критичность"], rows);
+  });
+  $("vulnMatch").addEventListener("click", async () => {
+    try {
+      const d = await U.api("/api/vulnerabilities/match", { method: "POST" });
+      U.toast("Сопоставление выполнено: создано " + (d.created || 0) + ", открытых " + (d.totalOpen || 0), "ok");
+    } catch (e) { U.toast("Сопоставление недоступно: " + e.message, "warn"); }
+  });
+  $("repReload").addEventListener("click", loadReports);
+
+  /* ---------- boot ---------- */
+  setProgress("idle", 0, "Готов к сканированию", -1);
+  loadJobs(true);
+  loadVulns();
+  loadReports();
+})();
+</script>
+}

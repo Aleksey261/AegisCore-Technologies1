@@ -1,0 +1,282 @@
+[
+  {
+    "Id": "7c453c5e-0908-4b76-8a83-a0529a58aa29",
+    "Timestamp": "2026-11-30T22:25:14.1509384+04:00",
+    "UserId": null,
+    "UserName": null,
+    "Action": "login",
+    "Module": "auth",
+    "Details": "\u0423\u0441\u043F\u0435\u0448\u043D\u044B\u0439 \u0432\u0445\u043E\u0434 \u0432 \u0441\u0438\u0441\u0442\u0435\u043C\u0443",
+    "IpAddress": "::1"
+  },
+  {
+    "Id": "fd9f0899-5f76-4222-be66-9444661da197",
+    "Timestamp": "2026-11-30T22:25:21.6674814+04:00",
+    "UserId": "20e6d4b8-b8e1-4fe9-96e9-e778aedae952",
+    "UserName": "admin",
+    "Action": "logout",
+    "Module": "auth",
+    "Details": "\u0412\u044B\u0445\u043E\u0434 \u0438\u0437 \u0441\u0438\u0441\u0442\u0435\u043C\u044B",
+    "IpAddress": "::1"
+  },
+  {
+    "Id": "f6d167d9-6bc1-4196-8161-c611bc12100b",
+    "Timestamp": "2026-11-30T22:25:54.919626+04:00",
+    "UserId": null,
+    "UserName": null,
+    "Action": "login",
+    "Module": "auth",
+    "Details": "\u0423\u0441\u043F\u0435\u0448\u043D\u044B\u0439 \u0432\u0445\u043E\u0434 \u0432 \u0441\u0438\u0441\u0442\u0435\u043C\u0443",
+    "IpAddress": "::1"
+  },
+  {
+    "Id": "b6074871-af90-4934-a41b-c81edc240770",
+    "Timestamp": "2026-12-01T16:28:52.127642+04:00",
+    "UserId": null,
+    "UserName": null,
+    "Action": "login",
+    "Module": "auth",
+    "Details": "\u0423\u0441\u043F\u0435\u0448\u043D\u044B\u0439 \u0432\u0445\u043E\u0434 \u0432 \u0441\u0438\u0441\u0442\u0435\u043C\u0443",
+    "IpAddress": "::1"
+  },
+  {
+    "Id": "33e3bd27-6c18-4e73-a6fa-a3e6ae7e18bb",
+    "Timestamp": "2026-12-01T16:29:46.8539372+04:00",
+    "UserId": null,
+    "UserName": null,
+    "Action": "sync_assets",
+    "Module": "assets",
+    "Details": "\u0414\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u043E \u0430\u043A\u0442\u0438\u0432\u043E\u0432: 368",
+    "IpAddress": null
+  },
+  {
+    "Id": "b4417c14-c5ca-414a-ab94-9403e2b13e4b",
+    "Timestamp": "2026-12-01T16:29:46.9456168+04:00",
+    "UserId": null,
+    "UserName": null,
+    "Action": "bdu_match",
+    "Module": "fstec",
+    "Details": "\u0421\u043E\u0437\u0434\u0430\u043D\u043E \u0441\u043E\u043F\u043E\u0441\u0442\u0430\u0432\u043B\u0435\u043D\u0438\u0439: 0",
+    "IpAddress": null
+  },
+  {
+    "Id": "7972c4dd-d7fe-4445-9215-950b90d45270",
+    "Timestamp": "2026-12-01T16:29:46.9488026+04:00",
+    "UserId": null,
+    "UserName": null,
+    "Action": "scan_completed",
+    "Module": "scanner",
+    "Details": "JOB-20261201122941: \u043F\u043E\u0440\u0442\u043E\u0432 16, \u043D\u0430\u0439\u0434\u0435\u043D\u043E 2",
+    "IpAddress": null
+  },
+  {
+    "Id": "14e31c64-edb3-4266-9e97-04a83643ca4a",
+    "Timestamp": "2026-12-01T16:30:21.3626272+04:00",
+    "UserId": null,
+    "UserName": null,
+    "Action": "sync_assets",
+    "Module": "assets",
+    "Details": "\u0414\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u043E \u0430\u043A\u0442\u0438\u0432\u043E\u0432: 0",
+    "IpAddress": null
+  },
+  {
+    "Id": "fe0273bd-847a-41f7-90d3-69c3ed1971bf",
+    "Timestamp": "2026-12-01T16:30:21.7235644+04:00",
+    "UserId": null,
+    "UserName": null,
+    "Action": "bdu_match",
+    "Module": "fstec",
+    "Details": "\u0421\u043E\u0437\u0434\u0430\u043D\u043E \u0441\u043E\u043F\u043E\u0441\u0442\u0430\u0432\u043B\u0435\u043D\u0438\u0439: 0",
+    "IpAddress": null
+  },
+  {
+    "Id": "a2d1613d-24bd-46bd-b2ac-4401c6f07a52",
+    "Timestamp": "2026-12-01T16:30:21.7270927+04:00",
+    "UserId": null,
+    "UserName": null,
+    "Action": "scan_completed",
+    "Module": "scanner",
+    "Details": "JOB-20261201123016: \u043F\u043E\u0440\u0442\u043E\u0432 16, \u043D\u0430\u0439\u0434\u0435\u043D\u043E 2",
+    "IpAddress": null
+  },
+  {
+    "Id": "e5a699e6-0381-4f80-a1a8-f585871d01b6",
+    "Timestamp": "2026-12-01T16:43:46.2904131+04:00",
+    "UserId": null,
+    "UserName": null,
+    "Action": "sync_assets",
+    "Module": "assets",
+    "Details": "\u0414\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u043E \u0430\u043A\u0442\u0438\u0432\u043E\u0432: 0",
+    "IpAddress": null
+  },
+  {
+    "Id": "e441627b-b09f-4f48-8398-832000bdcc2b",
+    "Timestamp": "2026-12-01T16:43:46.425561+04:00",
+    "UserId": null,
+    "UserName": null,
+    "Action": "bdu_match",
+    "Module": "fstec",
+    "Details": "\u0421\u043E\u0437\u0434\u0430\u043D\u043E \u0441\u043E\u043F\u043E\u0441\u0442\u0430\u0432\u043B\u0435\u043D\u0438\u0439: 0",
+    "IpAddress": null
+  },
+  {
+    "Id": "0a5bfc0e-8c2f-4a39-acaf-f8a3208f58a5",
+    "Timestamp": "2026-12-01T16:43:46.4295972+04:00",
+    "UserId": null,
+    "UserName": null,
+    "Action": "scan_completed",
+    "Module": "scanner",
+    "Details": "JOB-20261201124337: \u043F\u043E\u0440\u0442\u043E\u0432 16, \u043D\u0430\u0439\u0434\u0435\u043D\u043E 2",
+    "IpAddress": null
+  },
+  {
+    "Id": "247abbc2-17b2-416b-9391-9f97e2009e4e",
+    "Timestamp": "2026-12-01T16:43:55.3045706+04:00",
+    "UserId": null,
+    "UserName": null,
+    "Action": "sync_assets",
+    "Module": "assets",
+    "Details": "\u0414\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u043E \u0430\u043A\u0442\u0438\u0432\u043E\u0432: 0",
+    "IpAddress": null
+  },
+  {
+    "Id": "0e17b821-0fe3-453d-b7fa-97a1689deb7e",
+    "Timestamp": "2026-12-01T16:44:17.6124095+04:00",
+    "UserId": null,
+    "UserName": null,
+    "Action": "bdu_match",
+    "Module": "fstec",
+    "Details": "\u0421\u043E\u0437\u0434\u0430\u043D\u043E \u0441\u043E\u043F\u043E\u0441\u0442\u0430\u0432\u043B\u0435\u043D\u0438\u0439: 0",
+    "IpAddress": null
+  },
+  {
+    "Id": "bf373864-1cb9-4df5-9218-4d15673de960",
+    "Timestamp": "2026-12-01T16:44:22.6725871+04:00",
+    "UserId": null,
+    "UserName": null,
+    "Action": "bdu_match",
+    "Module": "fstec",
+    "Details": "\u0421\u043E\u0437\u0434\u0430\u043D\u043E \u0441\u043E\u043F\u043E\u0441\u0442\u0430\u0432\u043B\u0435\u043D\u0438\u0439: 0",
+    "IpAddress": null
+  },
+  {
+    "Id": "ee7bdea4-9115-4c10-8114-81d055fbd9b7",
+    "Timestamp": "2026-12-01T23:05:09.2316272+04:00",
+    "UserId": "20e6d4b8-b8e1-4fe9-96e9-e778aedae952",
+    "UserName": "admin",
+    "Action": "login",
+    "Module": "auth",
+    "Details": "\u0423\u0441\u043F\u0435\u0448\u043D\u044B\u0439 \u0432\u0445\u043E\u0434 \u0432 \u0441\u0438\u0441\u0442\u0435\u043C\u0443",
+    "IpAddress": "::1"
+  },
+  {
+    "Id": "7479be66-c9ab-450b-b7ab-817ac5e2ef5e",
+    "Timestamp": "2026-12-01T23:11:02.4664807+04:00",
+    "UserId": null,
+    "UserName": null,
+    "Action": "sync_assets",
+    "Module": "assets",
+    "Details": "\u0414\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u043E \u0430\u043A\u0442\u0438\u0432\u043E\u0432: 0",
+    "IpAddress": null
+  },
+  {
+    "Id": "0efe2e30-6012-40cf-b655-561f45b00fba",
+    "Timestamp": "2026-12-01T23:11:02.5402065+04:00",
+    "UserId": null,
+    "UserName": null,
+    "Action": "bdu_match",
+    "Module": "fstec",
+    "Details": "\u0421\u043E\u0437\u0434\u0430\u043D\u043E \u0441\u043E\u043F\u043E\u0441\u0442\u0430\u0432\u043B\u0435\u043D\u0438\u0439: 0",
+    "IpAddress": null
+  },
+  {
+    "Id": "3679bd60-914f-42d2-8165-98e3eb908e05",
+    "Timestamp": "2026-12-01T23:11:02.5431541+04:00",
+    "UserId": null,
+    "UserName": null,
+    "Action": "scan_completed",
+    "Module": "scanner",
+    "Details": "JOB-20261201191056: \u043F\u043E\u0440\u0442\u043E\u0432 16, \u043D\u0430\u0439\u0434\u0435\u043D\u043E 2",
+    "IpAddress": null
+  },
+  {
+    "Id": "4b487c41-eebc-4041-a9c7-38479802cca6",
+    "Timestamp": "2026-12-01T23:11:23.5523681+04:00",
+    "UserId": null,
+    "UserName": null,
+    "Action": "bdu_match",
+    "Module": "fstec",
+    "Details": "\u0421\u043E\u0437\u0434\u0430\u043D\u043E \u0441\u043E\u043F\u043E\u0441\u0442\u0430\u0432\u043B\u0435\u043D\u0438\u0439: 0",
+    "IpAddress": null
+  },
+  {
+    "Id": "77283ea2-6093-4ec0-91ce-cb1e92133802",
+    "Timestamp": "2026-12-01T23:11:42.9403072+04:00",
+    "UserId": null,
+    "UserName": null,
+    "Action": "bdu_match",
+    "Module": "fstec",
+    "Details": "\u0421\u043E\u0437\u0434\u0430\u043D\u043E \u0441\u043E\u043F\u043E\u0441\u0442\u0430\u0432\u043B\u0435\u043D\u0438\u0439: 0",
+    "IpAddress": null
+  },
+  {
+    "Id": "e0247849-d90b-4e6b-ba13-0d38aad749db",
+    "Timestamp": "2026-12-01T23:11:44.3042455+04:00",
+    "UserId": null,
+    "UserName": null,
+    "Action": "sync_assets",
+    "Module": "assets",
+    "Details": "\u0414\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u043E \u0430\u043A\u0442\u0438\u0432\u043E\u0432: 0",
+    "IpAddress": null
+  },
+  {
+    "Id": "7b074065-e56c-4172-a63f-d3eaab85a08c",
+    "Timestamp": "2026-12-01T23:11:48.1972158+04:00",
+    "UserId": null,
+    "UserName": null,
+    "Action": "sync_assets",
+    "Module": "assets",
+    "Details": "\u0414\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u043E \u0430\u043A\u0442\u0438\u0432\u043E\u0432: 0",
+    "IpAddress": null
+  },
+  {
+    "Id": "ca6fb19f-17bb-431a-aa43-59adb1434d2d",
+    "Timestamp": "2026-12-01T23:11:50.6662318+04:00",
+    "UserId": null,
+    "UserName": null,
+    "Action": "bdu_match",
+    "Module": "fstec",
+    "Details": "\u0421\u043E\u0437\u0434\u0430\u043D\u043E \u0441\u043E\u043F\u043E\u0441\u0442\u0430\u0432\u043B\u0435\u043D\u0438\u0439: 0",
+    "IpAddress": null
+  },
+  {
+    "Id": "9365ffee-5418-4a43-ab06-407055b66086",
+    "Timestamp": "2026-12-01T23:12:11.8021835+04:00",
+    "UserId": null,
+    "UserName": null,
+    "Action": "sync_assets",
+    "Module": "assets",
+    "Details": "\u0414\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u043E \u0430\u043A\u0442\u0438\u0432\u043E\u0432: 0",
+    "IpAddress": null
+  },
+  {
+    "Id": "f73d4dbd-2e8d-44fc-b005-c366cc1f8604",
+    "Timestamp": "2026-12-01T23:12:16.8463524+04:00",
+    "UserId": null,
+    "UserName": null,
+    "Action": "bdu_match",
+    "Module": "fstec",
+    "Details": "\u0421\u043E\u0437\u0434\u0430\u043D\u043E \u0441\u043E\u043F\u043E\u0441\u0442\u0430\u0432\u043B\u0435\u043D\u0438\u0439: 0",
+    "IpAddress": null
+  },
+  {
+    "Id": "8630d0a2-c1f3-4864-9eb2-59fcff247c80",
+    "Timestamp": "2026-12-07T22:30:25.6183013+04:00",
+    "UserId": null,
+    "UserName": null,
+    "Action": "login",
+    "Module": "auth",
+    "Details": "\u0423\u0441\u043F\u0435\u0448\u043D\u044B\u0439 \u0432\u0445\u043E\u0434 \u0432 \u0441\u0438\u0441\u0442\u0435\u043C\u0443",
+    "IpAddress": "::1"
+  }
+]

@@ -50,6 +50,10 @@
         "net8.0": {
           "targetAlias": "net8.0",
           "dependencies": {
+            "BCrypt.Net-Next": {
+              "target": "Package",
+              "version": "[4.0.3, )"
+            },
             "CsvHelper": {
               "target": "Package",
               "version": "[34.1.0, )"
@@ -64,7 +68,7 @@
             },
             "System.Diagnostics.PerformanceCounter": {
               "target": "Package",
-              "version": "[11.0.0, )"
+              "version": "[8.0.1, )"
             },
             "System.Management": {
               "target": "Package",

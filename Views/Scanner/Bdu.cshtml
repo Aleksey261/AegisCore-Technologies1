@@ -1,0 +1,189 @@
+@{
+    ViewData["Title"] = "Активы и БДУ";
+}
+
+<div class="scn" id="scnRoot">
+    <div class="scn-page-head">
+        <div>
+            <span class="scn-eyebrow"><i class="fas fa-circle-nodes"></i> Инвентаризация и комплаенс</span>
+            <h1 style="margin-top:12px">Активы и БДУ ФСТЭК</h1>
+            <p>Инвентаризация узлов и ПО по результатам сканирования, автоматическое сопоставление с записями БДУ и очередь устранения с нормативными сроками.</p>
+        </div>
+        <div class="scn-actions">
+            <button class="scn-btn scn-btn--ghost" id="btnSync" type="button"><i class="fas fa-rotate"></i> Синхронизировать активы</button>
+            <button class="scn-btn scn-btn--primary" id="btnMatch" type="button"><i class="fas fa-link"></i> Сопоставить с БДУ</button>
+        </div>
+    </div>
+
+    <section class="scn-kpis" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+        <article class="scn-kpi" style="--kpi-accent:var(--indigo)">
+            <div class="scn-kpi__top"><span class="scn-kpi__label">Активов</span><span class="scn-kpi__icon"><i class="fas fa-server"></i></span></div>
+            <div class="scn-kpi__value" id="kAssets">0</div><div class="scn-kpi__sub">в инвентаризации</div>
+        </article>
+        <article class="scn-kpi" style="--kpi-accent:var(--amber)">
+            <div class="scn-kpi__top"><span class="scn-kpi__label">Открытых</span><span class="scn-kpi__icon"><i class="fas fa-folder-open"></i></span></div>
+            <div class="scn-kpi__value" id="kOpen">0</div><div class="scn-kpi__sub">неустранённых сопоставлений</div>
+        </article>
+        <article class="scn-kpi" style="--kpi-accent:var(--crimson)">
+            <div class="scn-kpi__top"><span class="scn-kpi__label">Критических</span><span class="scn-kpi__icon"><i class="fas fa-radiation"></i></span></div>
+            <div class="scn-kpi__value" id="kCrit">0</div><div class="scn-kpi__sub">срок устранения 3 дня</div>
+        </article>
+        <article class="scn-kpi" style="--kpi-accent:var(--green)">
+            <div class="scn-kpi__top"><span class="scn-kpi__label">Устранено</span><span class="scn-kpi__icon"><i class="fas fa-circle-check"></i></span></div>
+            <div class="scn-kpi__value" id="kResolved">0</div><div class="scn-kpi__sub">закрытых позиций</div>
+        </article>
+    </section>
+
+    <div class="scn-grid-2">
+        <div class="scn-card">
+            <div class="scn-card__head">
+                <span class="scn-card__title"><i class="fas fa-server"></i> Активы</span>
+                <div class="scn-search" style="max-width:230px">
+                    <i class="fas fa-magnifying-glass"></i>
+                    <input type="search" id="aSearch" placeholder="Поиск актива…" aria-label="Поиск актива" />
+                </div>
+            </div>
+            <div class="scn-tablewrap" style="max-height:520px">
+                <table class="scn-table" style="min-width:520px">
+                    <thead><tr><th>Тип</th><th>Продукт</th><th>Версия</th><th>Производитель</th><th>Узел</th></tr></thead>
+                    <tbody id="aRows"></tbody>
+                </table>
+            </div>
+            <div id="aEmpty" hidden></div>
+        </div>
+
+        <div class="scn-card">
+            <div class="scn-card__head">
+                <span class="scn-card__title"><i class="fas fa-shield-halved"></i> Очередь устранения</span>
+                <div class="scn-filters" id="mFilters">
+                    <button class="scn-fchip is-on" data-sev="" type="button">Все</button>
+                    <button class="scn-fchip" data-sev="Критический" type="button">Критические</button>
+                    <button class="scn-fchip" data-sev="Высокий" type="button">Высокие</button>
+                </div>
+            </div>
+            <div class="scn-tablewrap" style="max-height:520px">
+                <table class="scn-table" style="min-width:620px">
+                    <thead><tr><th>Актив</th><th>BDU / CVE</th><th>CVSS</th><th>Требования</th><th>Срок</th><th></th></tr></thead>
+                    <tbody id="mRows"></tbody>
+                </table>
+            </div>
+            <div id="mEmpty" hidden></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+  const U = window.ScannerUI;
+  const $ = (id) => document.getElementById(id);
+  let assets = [], matches = [], sevFilter = "";
+
+  function emptyBox(host, icon, title, text, action) {
+    host.hidden = false;
+    host.innerHTML = '<div class="scn-empty"><div class="scn-empty__icon"><i class="fas ' + icon + '"></i></div><h4>' +
+      U.esc(title) + "</h4><p>" + U.esc(text) + "</p>" + (action || "") + "</div>";
+  }
+
+  function renderAssets() {
+    const q = $("aSearch").value.trim().toLowerCase();
+    const r = assets.filter(a => !q || (String(a.product || "") + " " + String(a.vendor || "") + " " + String(a.host || "")).toLowerCase().indexOf(q) >= 0);
+    $("kAssets").textContent = assets.length;
+    if (!r.length) {
+      $("aRows").innerHTML = "";
+      emptyBox($("aEmpty"), "fa-server", assets.length ? "Ничего не найдено" : "Инвентаризация пуста",
+        assets.length ? "Измените поисковый запрос." : "Выполните сканирование узла, затем синхронизируйте активы.",
+        '<button class="scn-btn scn-btn--primary scn-btn--sm" type="button" id="aSync2"><i class="fas fa-rotate"></i> Синхронизировать</button>');
+      const b = $("aSync2"); if (b) b.addEventListener("click", sync);
+      return;
+    }
+    $("aEmpty").hidden = true;
+    $("aRows").innerHTML = r.map(a =>
+      '<tr><td><span class="scn-pill scn-pill--mute"><i class="fas fa-cube"></i>' + U.esc(a.kind || "—") + "</span></td>" +
+      '<td class="scn-strong">' + U.esc(a.product || a.name || "—") + "</td>" +
+      '<td class="scn-mono">' + U.esc(a.version || "—") + "</td>" +
+      "<td>" + U.esc(a.vendor || "—") + "</td>" +
+      '<td class="scn-mono">' + U.esc(a.host || "—") + "</td></tr>").join("");
+  }
+
+  function renderMatches() {
+    const r = matches.filter(m => !sevFilter || U.sev(m.severity).label === sevFilter);
+    const open = matches.filter(m => String(m.status || "open") === "open");
+    $("kOpen").textContent = open.length;
+    $("kCrit").textContent = open.filter(m => U.sev(m.severity).rank === 4).length;
+    $("kResolved").textContent = matches.length - open.length;
+    if (!r.length) {
+      $("mRows").innerHTML = "";
+      emptyBox($("mEmpty"), "fa-shield-halved", matches.length ? "Под фильтр ничего не попало" : "Сопоставлений нет",
+        matches.length ? "Сбросьте фильтр критичности." : "Сопоставьте активы с каталогом БДУ, чтобы сформировать очередь устранения.",
+        '<button class="scn-btn scn-btn--primary scn-btn--sm" type="button" id="mMatch2"><i class="fas fa-link"></i> Сопоставить</button>');
+      const b = $("mMatch2"); if (b) b.addEventListener("click", match);
+      return;
+    }
+    $("mEmpty").hidden = true;
+    $("mRows").innerHTML = r.map(m => {
+      const s = U.sev(m.severity);
+      const reqs = (m.requirements || []).join(", ");
+      const done = String(m.status || "open") !== "open";
+      const due = m.dueDate ? new Date(m.dueDate) : null;
+      const late = due && !done && due.getTime() < Date.now();
+      return '<tr data-id="' + U.esc(m.id) + '">' +
+        '<td class="scn-strong">' + U.esc(m.assetName || "—") + "</td>" +
+        '<td class="scn-mono">' + U.esc(m.bduId || "—") + '<span class="scn-sub">' + U.esc(m.cveId || "") + "</span></td>" +
+        "<td>" + U.cvssHtml(m.cvss) + '<span class="scn-sub"><span class="scn-sev ' + s.cls + '">' + s.label + "</span></span></td>" +
+        '<td style="font-size:12px">' + U.esc(reqs || "—") + "</td>" +
+        '<td class="scn-mono' + (late ? " scn-sev--crit" : "") + '">' + (due ? due.toLocaleDateString("ru-RU") : "—") + (late ? '<span class="scn-sub scn-sev--crit">просрочено</span>' : "") + "</td>" +
+        "<td>" + (done
+          ? '<span class="scn-pill scn-pill--ok"><i class="fas fa-check"></i>Закрыто</span>'
+          : '<button class="scn-rowbtn" type="button" data-resolve="' + U.esc(m.id) + '">Устранено</button>') + "</td></tr>";
+    }).join("");
+    $("mRows").querySelectorAll("[data-resolve]").forEach(b => b.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const id = b.getAttribute("data-resolve");
+      b.disabled = true;
+      try {
+        await U.api("/api/vulnerabilities/resolve/" + encodeURIComponent(id), { method: "POST" });
+        const m = matches.find(x => x.id === id); if (m) m.status = "resolved";
+        renderMatches();
+        U.toast("Позиция закрыта, уровень соответствия пересчитан", "ok");
+      } catch (err) { b.disabled = false; U.toast("Не удалось закрыть: " + err.message, "bad"); }
+    }));
+  }
+
+  async function loadAssets() {
+    $("aRows").innerHTML = '<tr><td colspan="5"><div class="scn-skel"><span></span><span></span><span></span></div></td></tr>';
+    try { assets = (await U.api("/api/assets")) || []; renderAssets(); }
+    catch (e) { assets = []; renderAssets(); U.toast("Активы недоступны: " + e.message, "warn"); }
+  }
+  async function loadMatches() {
+    $("mRows").innerHTML = '<tr><td colspan="6"><div class="scn-skel"><span></span><span></span><span></span></div></td></tr>';
+    try { matches = (await U.api("/api/vulnerabilities")) || []; renderMatches(); }
+    catch (e) { matches = []; renderMatches(); U.toast("Очередь недоступна: " + e.message, "warn"); }
+  }
+  async function sync() {
+    const b = $("btnSync"); b.disabled = true;
+    try { const d = await U.api("/api/assets/sync", { method: "POST" }); U.toast("Добавлено активов: " + (d.added || 0), "ok"); await loadAssets(); }
+    catch (e) { U.toast("Синхронизация не выполнена: " + e.message, "bad"); }
+    finally { b.disabled = false; }
+  }
+  async function match() {
+    const b = $("btnMatch"); b.disabled = true;
+    try { const d = await U.api("/api/vulnerabilities/match", { method: "POST" }); U.toast("Создано сопоставлений: " + (d.created || 0), "ok"); await loadMatches(); }
+    catch (e) { U.toast("Сопоставление не выполнено: " + e.message, "bad"); }
+    finally { b.disabled = false; }
+  }
+
+  $("btnSync").addEventListener("click", sync);
+  $("btnMatch").addEventListener("click", match);
+  $("aSearch").addEventListener("input", renderAssets);
+  $("mFilters").addEventListener("click", e => {
+    const b = e.target.closest(".scn-fchip"); if (!b) return;
+    $("mFilters").querySelectorAll(".scn-fchip").forEach(x => x.classList.remove("is-on"));
+    b.classList.add("is-on"); sevFilter = b.dataset.sev; renderMatches();
+  });
+
+  loadAssets();
+  loadMatches();
+})();
+</script>
+}

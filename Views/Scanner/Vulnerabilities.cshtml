@@ -1,4 +1,163 @@
 @model List<AegisCore.Models.Vulnerability>
-<table><thead><tr><th>BDU</th><th>CVE</th><th>Риск</th><th>Продукт</th><th>Название</th></tr></thead><tbody>
-@foreach (var v in Model) { <tr><td>@v.BduId</td><td>@v.CveId</td><td>@v.Severity</td><td>@v.Product</td><td>@v.Title</td></tr> }
-</tbody></table>
+@{
+    ViewData["Title"] = "Уязвимости";
+    var list = Model ?? new List<AegisCore.Models.Vulnerability>();
+    var json = System.Text.Json.JsonSerializer.Serialize(list,
+        new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase });
+    var crit = list.Count(v => v.Severity == "Критический");
+    var high = list.Count(v => v.Severity == "Высокий");
+    var avg = list.Count > 0 ? Math.Round(list.Average(v => v.Cvss), 2) : 0;
+}
+
+<div class="scn" id="scnRoot">
+    <div class="scn-page-head">
+        <div>
+            <span class="scn-eyebrow"><i class="fas fa-database"></i> Каталог БДУ ФСТЭК</span>
+            <h1 style="margin-top:12px">Уязвимости</h1>
+            <p>Загруженные записи Банка данных угроз безопасности информации с оценкой CVSS и привязкой к продуктам. Нажмите строку для карточки уязвимости.</p>
+        </div>
+        <div class="scn-actions">
+            <a class="scn-btn scn-btn--ghost" href="/fstec"><i class="fas fa-file-import"></i> Импорт БДУ</a>
+            <a class="scn-btn scn-btn--primary" href="/scanner/bdu"><i class="fas fa-link"></i> Сопоставить с активами</a>
+        </div>
+    </div>
+
+    <section class="scn-kpis" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+        <article class="scn-kpi" style="--kpi-accent:var(--indigo)">
+            <div class="scn-kpi__top"><span class="scn-kpi__label">Записей</span><span class="scn-kpi__icon"><i class="fas fa-database"></i></span></div>
+            <div class="scn-kpi__value">@list.Count</div><div class="scn-kpi__sub">в локальном каталоге</div>
+        </article>
+        <article class="scn-kpi" style="--kpi-accent:var(--crimson)">
+            <div class="scn-kpi__top"><span class="scn-kpi__label">Критических</span><span class="scn-kpi__icon"><i class="fas fa-radiation"></i></span></div>
+            <div class="scn-kpi__value">@crit</div><div class="scn-kpi__sub">требуют немедленных мер</div>
+        </article>
+        <article class="scn-kpi" style="--kpi-accent:var(--amber)">
+            <div class="scn-kpi__top"><span class="scn-kpi__label">Высоких</span><span class="scn-kpi__icon"><i class="fas fa-triangle-exclamation"></i></span></div>
+            <div class="scn-kpi__value">@high</div><div class="scn-kpi__sub">приоритетная очередь</div>
+        </article>
+        <article class="scn-kpi" style="--kpi-accent:var(--cyan)">
+            <div class="scn-kpi__top"><span class="scn-kpi__label">Средний CVSS</span><span class="scn-kpi__icon"><i class="fas fa-gauge-high"></i></span></div>
+            <div class="scn-kpi__value">@avg.ToString("0.00")</div><div class="scn-kpi__sub">по всему каталогу</div>
+        </article>
+    </section>
+
+    <div class="scn-card">
+        <div class="scn-toolbar">
+            <div class="scn-search">
+                <i class="fas fa-magnifying-glass"></i>
+                <input type="search" id="vSearch" placeholder="Поиск по BDU, CVE, продукту…" aria-label="Поиск" />
+            </div>
+            <div class="scn-filters" id="vFilters">
+                <button class="scn-fchip is-on" data-sev="" type="button">Все</button>
+                <button class="scn-fchip" data-sev="Критический" type="button">Критические</button>
+                <button class="scn-fchip" data-sev="Высокий" type="button">Высокие</button>
+                <button class="scn-fchip" data-sev="Средний" type="button">Средние</button>
+                <button class="scn-fchip" data-sev="Низкий" type="button">Низкие</button>
+            </div>
+            <div class="scn-tool-right">
+                <div class="scn-range">
+                    <span>CVSS ≥</span>
+                    <input type="range" id="vCvss" min="0" max="10" step="0.5" value="0" aria-label="Минимальный CVSS" />
+                    <b id="vCvssVal">0.0</b>
+                </div>
+                <div class="scn-select" style="min-width:168px">
+                    <select id="vSort" aria-label="Сортировка">
+                        <option value="cvss">По CVSS ↓</option>
+                        <option value="product">По продукту</option>
+                        <option value="vendor">По производителю</option>
+                        <option value="date">По дате</option>
+                    </select>
+                    <i class="fas fa-arrow-down-wide-short"></i>
+                </div>
+                <label class="scn-switch"><input type="checkbox" id="vCompact" /><span class="scn-switch__track"></span> Компактно</label>
+                <button class="scn-btn scn-btn--sm scn-btn--ghost" id="vCsv" type="button"><i class="fas fa-file-csv"></i> CSV</button>
+            </div>
+        </div>
+        <div class="scn-tablewrap">
+            <table class="scn-table">
+                <thead>
+                    <tr><th>BDU / CVE</th><th>Уязвимость</th><th>Продукт</th><th>Производитель</th><th>CVSS</th><th>Критичность</th><th></th></tr>
+                </thead>
+                <tbody id="vRows"></tbody>
+            </table>
+        </div>
+        <div id="vEmpty" hidden></div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+  const U = window.ScannerUI, root = document.getElementById("scnRoot");
+  const $ = (id) => document.getElementById(id);
+  const all = @Html.Raw(json);
+  let sevFilter = "";
+
+  U.density(root, $("vCompact"));
+
+  function rows() {
+    const q = $("vSearch").value.trim().toLowerCase();
+    const min = Number($("vCvss").value);
+    let r = all.filter(v => {
+      if (sevFilter && U.sev(v.severity).label !== sevFilter) return false;
+      if ((Number(v.cvss) || 0) < min) return false;
+      if (!q) return true;
+      return (String(v.bduId || "") + " " + String(v.cveId || "") + " " + String(v.title || "") + " " +
+        String(v.product || "") + " " + String(v.vendor || "")).toLowerCase().indexOf(q) >= 0;
+    });
+    const s = $("vSort").value;
+    if (s === "cvss") r.sort((a, b) => (b.cvss || 0) - (a.cvss || 0));
+    if (s === "product") r.sort((a, b) => String(a.product || "").localeCompare(String(b.product || ""), "ru"));
+    if (s === "vendor") r.sort((a, b) => String(a.vendor || "").localeCompare(String(b.vendor || ""), "ru"));
+    if (s === "date") r.sort((a, b) => new Date(b.publishedDate || 0) - new Date(a.publishedDate || 0));
+    return r;
+  }
+
+  function render() {
+    const r = rows(), tb = $("vRows"), host = $("vEmpty");
+    if (!r.length) {
+      tb.innerHTML = "";
+      host.hidden = false;
+      host.innerHTML = '<div class="scn-empty"><div class="scn-empty__icon"><i class="fas fa-shield-halved"></i></div>' +
+        "<h4>" + (all.length ? "Под фильтр ничего не попало" : "Каталог БДУ пуст") + "</h4><p>" +
+        (all.length ? "Снизьте порог CVSS или сбросьте фильтр критичности." : "Импортируйте выгрузку БДУ ФСТЭК, чтобы наполнить каталог.") +
+        '</p><a class="scn-btn scn-btn--primary scn-btn--sm" href="/fstec"><i class="fas fa-file-import"></i> Импорт БДУ</a></div>';
+      return;
+    }
+    host.hidden = true;
+    tb.innerHTML = r.map((v, i) => {
+      const s = U.sev(v.severity);
+      return '<tr tabindex="0" data-i="' + i + '">' +
+        '<td class="scn-mono scn-strong">' + U.esc(v.bduId || "—") + '<span class="scn-sub">' + U.esc(v.cveId || "") + "</span></td>" +
+        "<td>" + U.esc(v.title || "—") + "</td>" +
+        '<td class="scn-strong">' + U.esc(v.product || "—") + '<span class="scn-sub">' + U.esc(v.version || "") + "</span></td>" +
+        "<td>" + U.esc(v.vendor || "—") + "</td>" +
+        "<td>" + U.cvssHtml(v.cvss) + "</td>" +
+        '<td><span class="scn-sev ' + s.cls + '">' + s.label + "</span></td>" +
+        '<td><button class="scn-rowbtn" type="button">Карточка</button></td></tr>';
+    }).join("");
+    tb.querySelectorAll("tr").forEach(tr => {
+      const open = () => U.vulnDrawer(r[Number(tr.dataset.i)]);
+      tr.addEventListener("click", open);
+      tr.addEventListener("keydown", e => { if (e.key === "Enter") open(); });
+    });
+  }
+
+  $("vSearch").addEventListener("input", render);
+  $("vSort").addEventListener("change", render);
+  $("vCvss").addEventListener("input", () => { $("vCvssVal").textContent = Number($("vCvss").value).toFixed(1); render(); });
+  $("vFilters").addEventListener("click", e => {
+    const b = e.target.closest(".scn-fchip"); if (!b) return;
+    $("vFilters").querySelectorAll(".scn-fchip").forEach(x => x.classList.remove("is-on"));
+    b.classList.add("is-on"); sevFilter = b.dataset.sev; render();
+  });
+  $("vCsv").addEventListener("click", () => {
+    const r = rows().map(v => [v.bduId, v.cveId, v.title, v.product, v.vendor, v.cvss, v.severity]);
+    if (!r.length) { U.toast("Нечего экспортировать", "warn"); return; }
+    U.csv("aegis-bdu.csv", ["BDU", "CVE", "Название", "Продукт", "Производитель", "CVSS", "Критичность"], r);
+  });
+
+  render();
+})();
+</script>
+}

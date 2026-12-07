@@ -9,9 +9,15 @@ namespace AegisCore.Services;
 public class ScannerService
 {
     private readonly JsonDataStore _store;
+    private readonly ActivityLogService _activity;
+    private readonly AssetService _assets;
+    private readonly BduMatchService _bdu;
     private static readonly int[] DefaultPorts = { 21, 22, 23, 25, 53, 80, 135, 139, 443, 445, 3389, 5985, 502, 102, 4840, 44818 };
 
-    public ScannerService(JsonDataStore store) => _store = store;
+    public ScannerService(JsonDataStore store, ActivityLogService activity, AssetService assets, BduMatchService bdu)
+    {
+        _store = store; _activity = activity; _assets = assets; _bdu = bdu;
+    }
 
     public async Task<ScanJob> StartScanAsync(string target = "127.0.0.1", string scanMode = "C1")
     {
@@ -33,8 +39,7 @@ public class ScannerService
 
         var results = _store.ScanResults;
         var scanItems = _store.PcScanItems;
-        var scanRunId = job.JobId;
-        scanItems.AddRange(CollectPcInventory(scanRunId));
+        scanItems.AddRange(CollectPcInventory(job.JobId));
         _store.SavePcScanItems(scanItems);
 
         foreach (var port in DefaultPorts)
@@ -43,15 +48,9 @@ public class ScannerService
             {
                 results.Add(new ScanResult
                 {
-                    ScanJobId = job.JobId,
-                    Host = target,
-                    Port = port,
-                    Protocol = "TCP",
-                    Service = GuessService(port),
-                    Product = GuessProduct(port),
-                    Version = "unknown",
-                    VulnStatus = "UNKNOWN",
-                    FstecSeverity = PortRisk(port),
+                    ScanJobId = job.JobId, Host = target, Port = port, Protocol = "TCP",
+                    Service = GuessService(port), Product = GuessProduct(port), Version = "unknown",
+                    VulnStatus = "UNKNOWN", FstecSeverity = PortRisk(port),
                     FstecDescription = $"Открыт порт {port}/{GuessService(port)}. Требуется проверка необходимости публикации сервиса.",
                     Remediation = "Закрыть неиспользуемый порт или ограничить доступ межсетевым экраном."
                 });
@@ -68,6 +67,11 @@ public class ScannerService
 
         _store.SaveScanResults(results);
         _store.SaveScanJobs(jobs.Select(j => j.Id == job.Id ? job : j).ToList());
+
+        // Фаза 2: авто-инвентаризация + сопоставление с БДУ
+        await _assets.SyncFromScanAsync();
+        await _bdu.MatchAsync();
+        _activity.Log("scan_completed", "scanner", $"{job.JobId}: портов {job.PortsScanned}, найдено {job.VulnerabilitiesFound}");
         return job;
     }
 
@@ -84,9 +88,7 @@ public class ScannerService
         Add("Hardware", "SystemDirectory", Environment.SystemDirectory);
 
         foreach (var drive in DriveInfo.GetDrives().Where(d => d.IsReady))
-        {
             Add("Disk", drive.Name, $"{drive.TotalSize / 1024 / 1024 / 1024} GB", drive.DriveFormat);
-        }
 
         foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
         {
@@ -96,14 +98,10 @@ public class ScannerService
         }
 
         foreach (var p in Process.GetProcesses().OrderBy(p => p.ProcessName).Take(250))
-        {
             Add("Process", p.ProcessName, p.Id.ToString());
-        }
 
         foreach (var app in ReadInstalledPrograms().Take(1000))
-        {
             Add("Software", app.Name, app.Version ?? string.Empty, app.Publisher ?? string.Empty);
-        }
 
         return items;
     }

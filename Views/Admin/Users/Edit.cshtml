@@ -1,0 +1,26 @@
+@using AegisCore.Models
+@model AppUser
+@{ ViewData["Title"] = "Изменить пользователя"; }
+<link rel="stylesheet" href="~/css/admin/admin-ui.css" />
+<div class="admin-wrap">
+    <h2>Изменить: @Model.UserName</h2>
+    @if (ViewBag.Error != null) { <div class="alert-err">@ViewBag.Error</div> }
+    <form method="post" action="/admin/users/edit/@Model.Id" class="admin-form">
+        <label>ФИО <input name="fullName" value="@Model.FullName" /></label>
+        <label>Email <input name="email" value="@Model.Email" /></label>
+        <label>Роль
+            <select name="role">
+                @foreach (var r in (string[])ViewBag.Roles) { <option value="@r" selected="@(Model.Role == r)">@RoleNames.DisplayName(r)</option> }
+            </select>
+        </label>
+        <label>Отдел <input name="department" value="@Model.Department" /></label>
+        <label><input type="checkbox" name="isActive" value="true" checked="@Model.IsActive" /> Активен</label>
+        <button type="submit">Сохранить</button>
+    </form>
+    <h3>Сброс пароля</h3>
+    <form method="post" action="/admin/users/reset-password/@Model.Id" class="admin-form">
+        <label>Новый пароль (≥8) <input name="newPassword" type="password" required minlength="8" /></label>
+        <button type="submit">Сбросить пароль</button>
+    </form>
+    <a href="/admin/users">Назад</a>
+</div>

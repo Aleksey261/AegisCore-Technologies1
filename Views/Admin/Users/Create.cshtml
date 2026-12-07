@@ -1,0 +1,22 @@
+@using AegisCore.Models
+@{ ViewData["Title"] = "Новый пользователь"; }
+<link rel="stylesheet" href="~/css/admin/admin-ui.css" />
+<div class="admin-wrap">
+    <h2>Новый пользователь</h2>
+    @if (ViewBag.Error != null) { <div class="alert-err">@ViewBag.Error</div> }
+    <form method="post" action="/admin/users/create" class="admin-form">
+        <label>Логин <input name="userName" required /></label>
+        <label>Email <input name="email" type="email" /></label>
+        <label>Пароль (≥8) <input name="password" type="password" required minlength="8" /></label>
+        <label>ФИО <input name="fullName" /></label>
+        <label>Роль
+            <select name="role">
+                @foreach (var r in (string[])ViewBag.Roles) { <option value="@r">@RoleNames.DisplayName(r)</option> }
+            </select>
+        </label>
+        <label>Отдел <input name="department" /></label>
+        <label><input type="checkbox" name="isActive" value="true" checked /> Активен</label>
+        <button type="submit">Создать</button>
+        <a href="/admin/users">Назад</a>
+    </form>
+</div>

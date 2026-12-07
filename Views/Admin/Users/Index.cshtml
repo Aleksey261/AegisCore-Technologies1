@@ -1,0 +1,49 @@
+@using AegisCore.Models
+@model List<AppUser>
+@{ ViewData["Title"] = "Пользователи"; }
+<link rel="stylesheet" href="~/css/admin/admin-ui.css" />
+<div class="admin-wrap">
+    <h2>Пользователи</h2>
+    @if (TempData["Msg"] != null) { <div class="alert-ok">@TempData["Msg"]</div> }
+    <form method="get" class="admin-toolbar">
+        <input name="q" value="@ViewBag.Q" placeholder="Поиск (логин/ФИО/email)" />
+        <select name="role">
+            <option value="">Все роли</option>
+            @foreach (var r in (string[])ViewBag.Roles) { <option value="@r" selected="@(ViewBag.Role == r)">@RoleNames.DisplayName(r)</option> }
+        </select>
+        <select name="active">
+            <option value="">Все</option>
+            <option value="true" selected="@(ViewBag.Active == true)">Активные</option>
+            <option value="false" selected="@(ViewBag.Active == false)">Неактивные</option>
+        </select>
+        <button type="submit">Фильтр</button>
+        <a href="/admin/users/create"><button type="button">+ Создать</button></a>
+        <a href="/admin/activity"><button type="button">Журнал действий</button></a>
+    </form>
+    <table class="admin-table">
+        <thead><tr><th>Логин</th><th>ФИО</th><th>Email</th><th>Роль</th><th>Отдел</th><th>Статус</th><th>Последний вход</th><th>Действия</th></tr></thead>
+        <tbody>
+        @foreach (var u in Model)
+        {
+            <tr>
+                <td>@u.UserName</td><td>@u.FullName</td><td>@u.Email</td>
+                <td>@RoleNames.DisplayName(u.Role)</td><td>@u.Department</td>
+                <td class="@(u.IsActive ? "badge-on" : "badge-off")">@(u.IsActive ? "активен" : "отключён")</td>
+                <td>@(u.LastLoginAt?.ToString("dd.MM.yyyy HH:mm") ?? "—")</td>
+                <td>
+                    <a href="/admin/users/edit/@u.Id">Изменить</a> |
+                    <form method="post" action="/admin/users/delete/@u.Id" style="display:inline" onsubmit="return confirm('Деактивировать?')">
+                        <button type="submit">Откл.</button>
+                    </form>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    <div class="pager">
+        @for (int p = 1; p <= (int)ViewBag.TotalPages; p++)
+        {
+            <a href="/admin/users?page=@p&q=@ViewBag.Q&role=@ViewBag.Role"><button type="button" @(p == (int)ViewBag.Page ? "disabled" : "")>@p</button></a>
+        }
+    </div>
+</div>
