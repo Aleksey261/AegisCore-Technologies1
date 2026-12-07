@@ -40,21 +40,10 @@
             <a href="/dashboard"><i class="fas fa-shield-alt"></i> AegisCore</a>
         </div>
         <nav class="topbar-nav">
-            <a href="/dashboard" class="@(ViewBag.ActiveModule == null ? "active" : "")">
-                <i class="fas fa-home"></i> Главная
-            </a>
-            <a href="/scanner" class="@(ViewBag.ActiveModule == "scanner" ? "active" : "")">
-                <i class="fas fa-search"></i> Сканер
-            </a>
-            <a href="/audit" class="@(ViewBag.ActiveModule == "audit" ? "active" : "")">
-                <i class="fas fa-clipboard-list"></i> Аудит
-            </a>
-            <a href="/reports" class="@(ViewBag.ActiveModule == "reports" ? "active" : "")">
-                <i class="fas fa-file-alt"></i> Отчёты
-            </a>
-            <a href="/fstec" class="@(ViewBag.ActiveModule == "fstec" ? "active" : "")">
-                <i class="fas fa-chart-bar"></i> ФСТЭК
-            </a>
+            <a href="/dashboard" class="@(ViewBag.ActiveModule == null ? "active" : "")"><i class="fas fa-home"></i> Главная</a>
+            <a href="/scanner" class="@(ViewBag.ActiveModule == "scanner" ? "active" : "")"><i class="fas fa-search"></i> Сканер</a>
+            <a href="/audit" class="@(ViewBag.ActiveModule == "audit" ? "active" : "")"><i class="fas fa-clipboard-list"></i> Аудит</a>
+            <a href="/Reports" class="@(ViewBag.ActiveModule == "reports" ? "active" : "")"><i class="fas fa-file-alt"></i> Отчёты</a>
         </nav>
         <div class="topbar-user">
             <div class="topbar-controls">
@@ -128,22 +117,13 @@
             <aside class="sidebar">
                 <div class="sidebar-title"><i class="fas fa-search"></i> Сканер</div>
                 <nav class="sidebar-nav">
-                    <a href="/scanner" class="@(ViewBag.ActiveSection == "main" ? "active" : "")">
-                        <i class="fas fa-radar"></i> Сканирование
-                    </a>
-                    <a href="/scanner/vulnerabilities" class="@(ViewBag.ActiveSection == "vulnerabilities" ? "active" : "")">
-                        <i class="fas fa-bug"></i> Уязвимости
-                    </a>
-                    <a href="/scanner/scans" class="@(ViewBag.ActiveSection == "scans" ? "active" : "")">
-                        <i class="fas fa-history"></i> История
-                    </a>
-                    <a href="/scanner/bdu" class="@(ViewBag.ActiveSection == "bdu" ? "active" : "")">
-                        <i class="fas fa-server"></i> Активы и БДУ
-                    </a>
+                    <a href="/scanner" class="@(ViewBag.ActiveSection == "main" ? "active" : "")"><i class="fas fa-satellite-dish"></i> Сканирование</a>
+                    <a href="/scanner/vulnerabilities" class="@(ViewBag.ActiveSection == "vulnerabilities" ? "active" : "")"><i class="fas fa-bug"></i> Уязвимости</a>
+                    <a href="/scanner/scans" class="@(ViewBag.ActiveSection == "scans" ? "active" : "")"><i class="fas fa-history"></i> История</a>
+                    <a href="/scanner/bdu" class="@(ViewBag.ActiveSection == "bdu" ? "active" : "")"><i class="fas fa-server"></i> Активы и БДУ</a>
+                    <a href="/scanner/catalogs" class="@(ViewBag.ActiveSection == "catalogs" ? "active" : "")"><i class="fas fa-file-import"></i> Импорт и каталоги</a>
                 </nav>
-                <a href="/dashboard" class="sidebar-back">
-                    <i class="fas fa-arrow-left"></i> На дашборд
-                </a>
+                <a href="/dashboard" class="sidebar-back"><i class="fas fa-arrow-left"></i> На дашборд</a>
             </aside>
         }
 

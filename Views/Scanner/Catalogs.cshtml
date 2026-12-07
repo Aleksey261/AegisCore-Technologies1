@@ -1,0 +1,448 @@
+@{
+    ViewData["Title"] = "Импорт и каталоги ФСТЭК";
+    var isAdmin = User.IsInRole("Administrator");
+}
+
+<div class="scn" id="scnRoot">
+
+    <div class="scn-page-head">
+        <div>
+            <span class="scn-eyebrow"><i class="fas fa-database"></i> Нормативная база</span>
+            <h1 style="margin-top:12px">Импорт и каталоги ФСТЭК</h1>
+            <p>Загрузка выгрузок БДУ и OVAL, ведение каталога угроз УБИ, признаков АСУ ТП и позиций экспортного контроля. Данные используются сканером при сопоставлении находок с требованиями.</p>
+        </div>
+        <div class="scn-actions">
+            <button class="scn-btn scn-btn--ghost" type="button" id="btnAssess"><i class="fas fa-shield-alt"></i> Проверить последнее сканирование</button>
+            <a class="scn-btn scn-btn--link" href="/scanner/report/pdf" target="_blank" rel="noopener"><i class="fas fa-file-pdf"></i> Отчёт PDF</a>
+        </div>
+    </div>
+
+    <section class="scn-kpis" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+        <article class="scn-kpi" style="--kpi-accent:var(--indigo)">
+            <div class="scn-kpi__top"><span class="scn-kpi__label">Уязвимости БДУ</span><span class="scn-kpi__icon"><i class="fas fa-bug"></i></span></div>
+            <div class="scn-kpi__value" id="kVulns">0</div>
+            <div class="scn-kpi__sub" id="kVulnsSub">записей в каталоге</div>
+        </article>
+        <article class="scn-kpi" style="--kpi-accent:var(--crimson)">
+            <div class="scn-kpi__top"><span class="scn-kpi__label">Угрозы УБИ</span><span class="scn-kpi__icon"><i class="fas fa-triangle-exclamation"></i></span></div>
+            <div class="scn-kpi__value" id="kThreats">0</div>
+            <div class="scn-kpi__sub">классификатор угроз</div>
+        </article>
+        <article class="scn-kpi" style="--kpi-accent:var(--amber)">
+            <div class="scn-kpi__top"><span class="scn-kpi__label">АСУ ТП</span><span class="scn-kpi__icon"><i class="fas fa-industry"></i></span></div>
+            <div class="scn-kpi__value" id="kIndustrial">0</div>
+            <div class="scn-kpi__sub">промышленные признаки</div>
+        </article>
+        <article class="scn-kpi" style="--kpi-accent:var(--cyan)">
+            <div class="scn-kpi__top"><span class="scn-kpi__label">Экспортный контроль</span><span class="scn-kpi__icon"><i class="fas fa-scale-balanced"></i></span></div>
+            <div class="scn-kpi__value" id="kExport">0</div>
+            <div class="scn-kpi__sub">позиций в перечне</div>
+        </article>
+    </section>
+
+    <div class="scn-card">
+        <div class="scn-card__head">
+            <span class="scn-card__title"><i class="fas fa-file-import"></i> Импорт БДУ / OVAL</span>
+            <span class="scn-sub">XML · CSV · JSON · ZIP</span>
+        </div>
+        <div class="scn-card__body">
+            @if (isAdmin)
+            {
+                <div class="scn-drop" id="dropZone">
+                    <span class="scn-drop__ico"><i class="fas fa-cloud-arrow-up"></i></span>
+                    <span class="scn-drop__title">Перетащите файл выгрузки или нажмите для выбора</span>
+                    <span class="scn-drop__hint">Поддерживаются XML (БДУ/OVAL), CSV, JSON и ZIP-архивы. Дубликаты обновляются по BDU ID / CVE.</span>
+                </div>
+                <input type="file" id="fileInput" accept=".xml,.csv,.json,.zip" hidden />
+                <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+                    <span id="filePill"></span>
+                    <button class="scn-btn scn-btn--primary" type="button" id="btnImport" disabled><i class="fas fa-upload"></i> Импортировать</button>
+                    <a class="scn-btn scn-btn--ghost" href="/api/fstec/export/csv"><i class="fas fa-file-csv"></i> Выгрузить каталог CSV</a>
+                </div>
+                <div id="impResult" style="margin-top:14px"></div>
+            }
+            else
+            {
+                <div class="scn-note"><b>Импорт доступен администратору безопасности.</b> Ваша роль позволяет просматривать каталоги и выгружать их в CSV.</div>
+                <div style="margin-top:12px">
+                    <a class="scn-btn scn-btn--ghost" href="/api/fstec/export/csv"><i class="fas fa-file-csv"></i> Выгрузить каталог CSV</a>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="scn-tabs">
+        <button class="scn-tab is-active" type="button" data-tab="vulns"><i class="fas fa-bug"></i> Уязвимости <span class="scn-tab__count" id="cntVulns">0</span></button>
+        <button class="scn-tab" type="button" data-tab="threats"><i class="fas fa-triangle-exclamation"></i> Угрозы <span class="scn-tab__count" id="cntThreats">0</span></button>
+        <button class="scn-tab" type="button" data-tab="industrial"><i class="fas fa-industry"></i> АСУ ТП <span class="scn-tab__count" id="cntIndustrial">0</span></button>
+        <button class="scn-tab" type="button" data-tab="export"><i class="fas fa-scale-balanced"></i> Экспортный контроль <span class="scn-tab__count" id="cntExport">0</span></button>
+        <span class="scn-tabs__ink"></span>
+    </div>
+
+    <section class="scn-panel is-active" id="panel-vulns">
+        <div class="scn-card">
+            <div class="scn-toolbar">
+                <div class="scn-search"><i class="fas fa-search"></i><input type="search" id="qVulns" placeholder="Поиск по BDU, CVE, продукту…" /></div>
+                <div class="scn-filters" id="fVulns">
+                    <button class="scn-fchip is-on" type="button" data-sev="">Все</button>
+                    <button class="scn-fchip" type="button" data-sev="Критический">Критические</button>
+                    <button class="scn-fchip" type="button" data-sev="Высокий">Высокие</button>
+                    <button class="scn-fchip" type="button" data-sev="Средний">Средние</button>
+                    <button class="scn-fchip" type="button" data-sev="Низкий">Низкие</button>
+                </div>
+            </div>
+            <div class="scn-tablewrap">
+                <table class="scn-table">
+                    <thead><tr><th>BDU / CVE</th><th>Уязвимость</th><th>Продукт</th><th>CVSS</th><th>Критичность</th><th></th></tr></thead>
+                    <tbody id="rowsVulns"></tbody>
+                </table>
+            </div>
+            <div id="emptyVulns" hidden></div>
+        </div>
+    </section>
+
+    <section class="scn-panel" id="panel-threats">
+        <div class="scn-card">
+            <div class="scn-toolbar">
+                <div class="scn-search"><i class="fas fa-search"></i><input type="search" id="qThreats" placeholder="Поиск по коду или наименованию…" /></div>
+                <div class="scn-tool-right">
+                    @if (isAdmin)
+                    {
+                        <button class="scn-btn scn-btn--sm scn-btn--primary" type="button" id="addThreat"><i class="fas fa-plus"></i> Добавить угрозу</button>
+                    }
+                </div>
+            </div>
+            <div class="scn-tablewrap">
+                <table class="scn-table">
+                    <thead><tr><th>Код</th><th>Наименование</th><th>Критичность</th><th>Источник</th><th>Описание</th>@if (isAdmin) { <th></th> }</tr></thead>
+                    <tbody id="rowsThreats"></tbody>
+                </table>
+            </div>
+            <div id="emptyThreats" hidden></div>
+        </div>
+    </section>
+
+    <section class="scn-panel" id="panel-industrial">
+        <div class="scn-card">
+            <div class="scn-toolbar">
+                <div class="scn-search"><i class="fas fa-search"></i><input type="search" id="qIndustrial" placeholder="Поиск по типу актива или наименованию…" /></div>
+                <div class="scn-tool-right">
+                    @if (isAdmin)
+                    {
+                        <button class="scn-btn scn-btn--sm scn-btn--primary" type="button" id="addIndustrial"><i class="fas fa-plus"></i> Добавить признак</button>
+                    }
+                </div>
+            </div>
+            <div class="scn-tablewrap">
+                <table class="scn-table">
+                    <thead><tr><th>Тип актива</th><th>Наименование</th><th>Риск</th><th>Описание</th><th>Рекомендуемая мера</th>@if (isAdmin) { <th></th> }</tr></thead>
+                    <tbody id="rowsIndustrial"></tbody>
+                </table>
+            </div>
+            <div id="emptyIndustrial" hidden></div>
+        </div>
+    </section>
+
+    <section class="scn-panel" id="panel-export">
+        <div class="scn-card">
+            <div class="scn-toolbar">
+                <div class="scn-search"><i class="fas fa-search"></i><input type="search" id="qExport" placeholder="Поиск по наименованию или категории…" /></div>
+                <div class="scn-tool-right">
+                    @if (isAdmin)
+                    {
+                        <button class="scn-btn scn-btn--sm scn-btn--primary" type="button" id="addExport"><i class="fas fa-plus"></i> Добавить позицию</button>
+                    }
+                </div>
+            </div>
+            <div class="scn-tablewrap">
+                <table class="scn-table" style="min-width:520px">
+                    <thead><tr><th>Наименование</th><th>Категория</th>@if (isAdmin) { <th></th> }</tr></thead>
+                    <tbody id="rowsExport"></tbody>
+                </table>
+            </div>
+            <div id="emptyExport" hidden></div>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    const U = window.ScannerUI, root = document.getElementById('scnRoot');
+    const $ = id => document.getElementById(id);
+    const isAdmin = @(isAdmin ? "true" : "false");
+
+    let vulns = [], threats = [], industrial = [], exportItems = [];
+    let sevFilter = '';
+
+    U.tabs(root);
+
+    const sevOptions = ['Критический', 'Высокий', 'Средний', 'Низкий'];
+    const opts = arr => arr.map(v => `<option value="${v}">${v}</option>`).join('');
+
+    async function loadAll() {
+        try {
+            const [v, t, i, e] = await Promise.all([
+                U.api('/api/fstec/vulnerabilities'),
+                U.api('/api/fstec/threats'),
+                U.api('/api/fstec/industrial'),
+                U.api('/api/fstec/export-control')
+            ]);
+            vulns = v || []; threats = t || []; industrial = i || []; exportItems = e || [];
+        } catch (err) {
+            U.toast('Не удалось загрузить каталоги: ' + err.message, 'bad');
+        }
+        renderAll();
+    }
+
+    function renderAll() {
+        U.countUp($('kVulns'), vulns.length);
+        U.countUp($('kThreats'), threats.length);
+        U.countUp($('kIndustrial'), industrial.length);
+        U.countUp($('kExport'), exportItems.length);
+        const crit = vulns.filter(v => U.sev(v.severity).rank === 4).length;
+        $('kVulnsSub').textContent = 'критических: ' + crit;
+        $('cntVulns').textContent = vulns.length;
+        $('cntThreats').textContent = threats.length;
+        $('cntIndustrial').textContent = industrial.length;
+        $('cntExport').textContent = exportItems.length;
+        renderVulns(); renderThreats(); renderIndustrial(); renderExport();
+    }
+
+    function renderVulns() {
+        const q = $('qVulns').value.trim().toLowerCase();
+        const r = vulns.filter(v => {
+            if (sevFilter && U.sev(v.severity).label !== sevFilter) return false;
+            if (!q) return true;
+            return (String(v.bduId || '') + ' ' + String(v.cveId || '') + ' ' + String(v.title || '') + ' ' + String(v.product || '')).toLowerCase().includes(q);
+        }).sort((a, b) => (b.cvss || 0) - (a.cvss || 0));
+
+        const tb = $('rowsVulns'), em = $('emptyVulns');
+        if (!r.length) {
+            tb.innerHTML = '';
+            U.empty(em, 'fa-bug', vulns.length ? 'Ничего не найдено' : 'Каталог БДУ пуст',
+                vulns.length ? 'Измените запрос или фильтр критичности.' : 'Загрузите выгрузку БДУ ФСТЭК в блоке импорта выше.', '');
+            return;
+        }
+        em.hidden = true;
+        tb.innerHTML = r.map((v, i) => `<tr data-v="${i}">
+            <td class="scn-mono scn-strong">${U.esc(v.bduId || '—')}<span class="scn-sub">${U.esc(v.cveId || '')}</span></td>
+            <td>${U.esc(v.title || '—')}</td>
+            <td class="scn-strong">${U.esc(v.product || '—')}</td>
+            <td>${U.cvss(v.cvss)}</td>
+            <td>${U.sevHtml(v.severity)}</td>
+            <td><button class="scn-rowbtn" type="button">Карточка</button></td></tr>`).join('');
+        tb.querySelectorAll('tr').forEach(tr => tr.addEventListener('click', () => U.vulnDrawer(r[Number(tr.dataset.v)])));
+    }
+
+    function renderThreats() {
+        const q = $('qThreats').value.trim().toLowerCase();
+        const r = threats.filter(t => !q || (String(t.code || '') + ' ' + String(t.name || '') + ' ' + String(t.description || '')).toLowerCase().includes(q));
+        const tb = $('rowsThreats'), em = $('emptyThreats');
+        if (!r.length) {
+            tb.innerHTML = '';
+            U.empty(em, 'fa-triangle-exclamation', threats.length ? 'Ничего не найдено' : 'Каталог угроз пуст',
+                threats.length ? 'Измените поисковый запрос.' : 'Добавьте угрозы УБИ вручную или загрузите классификатор.', '');
+            return;
+        }
+        em.hidden = true;
+        tb.innerHTML = r.map(t => `<tr>
+            <td class="scn-mono scn-strong">${U.esc(t.code || '—')}</td>
+            <td>${U.esc(t.name || '—')}</td>
+            <td>${U.sevHtml(t.severity)}</td>
+            <td>${U.esc(t.sourceModule || '—')}</td>
+            <td class="scn-sub" style="margin:0">${U.esc(t.description || '')}</td>
+            ${isAdmin ? `<td><button class="scn-rowbtn" type="button" data-del="threats" data-id="${U.esc(t.id)}" data-label="${U.esc(t.code || t.name)}">Удалить</button></td>` : ''}
+        </tr>`).join('');
+        bindDelete(tb);
+    }
+
+    function renderIndustrial() {
+        const q = $('qIndustrial').value.trim().toLowerCase();
+        const r = industrial.filter(x => !q || (String(x.assetType || '') + ' ' + String(x.name || '') + ' ' + String(x.description || '')).toLowerCase().includes(q));
+        const tb = $('rowsIndustrial'), em = $('emptyIndustrial');
+        if (!r.length) {
+            tb.innerHTML = '';
+            U.empty(em, 'fa-industry', industrial.length ? 'Ничего не найдено' : 'Признаки АСУ ТП не заданы',
+                industrial.length ? 'Измените поисковый запрос.' : 'Добавьте признаки промышленных компонентов (SCADA/HMI, PLC/OPC).', '');
+            return;
+        }
+        em.hidden = true;
+        tb.innerHTML = r.map(x => `<tr>
+            <td class="scn-mono scn-strong">${U.esc(x.assetType || '—')}</td>
+            <td>${U.esc(x.name || '—')}</td>
+            <td>${U.sevHtml(x.riskLevel)}</td>
+            <td class="scn-sub" style="margin:0">${U.esc(x.description || '')}</td>
+            <td class="scn-sub" style="margin:0">${U.esc(x.recommendedControl || '')}</td>
+            ${isAdmin ? `<td><button class="scn-rowbtn" type="button" data-del="industrial" data-id="${U.esc(x.id)}" data-label="${U.esc(x.name)}">Удалить</button></td>` : ''}
+        </tr>`).join('');
+        bindDelete(tb);
+    }
+
+    function renderExport() {
+        const q = $('qExport').value.trim().toLowerCase();
+        const r = exportItems.filter(x => !q || (String(x.name || '') + ' ' + String(x.category || '')).toLowerCase().includes(q));
+        const tb = $('rowsExport'), em = $('emptyExport');
+        if (!r.length) {
+            tb.innerHTML = '';
+            U.empty(em, 'fa-scale-balanced', exportItems.length ? 'Ничего не найдено' : 'Перечень экспортного контроля пуст',
+                exportItems.length ? 'Измените поисковый запрос.' : 'Добавьте позиции, подлежащие экспортному контролю.', '');
+            return;
+        }
+        em.hidden = true;
+        tb.innerHTML = r.map(x => `<tr>
+            <td class="scn-strong">${U.esc(x.name || '—')}</td>
+            <td>${U.esc(x.category || '—')}</td>
+            ${isAdmin ? `<td><button class="scn-rowbtn" type="button" data-del="export-control" data-id="${U.esc(x.id)}" data-label="${U.esc(x.name)}">Удалить</button></td>` : ''}
+        </tr>`).join('');
+        bindDelete(tb);
+    }
+
+    function bindDelete(scope) {
+        if (!isAdmin) return;
+        scope.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', ev => {
+            ev.stopPropagation();
+            const kind = b.dataset.del, id = b.dataset.id, label = b.dataset.label;
+            U.openDrawer('Подтверждение удаления', label,
+                `<div class="scn-note scn-note--bad">Запись «${U.esc(label)}» будет удалена из каталога. Действие необратимо.</div>`,
+                `<button class="scn-btn scn-btn--sm scn-btn--link" type="button" id="doDelete"><i class="fas fa-trash"></i> Удалить</button>
+                 <button class="scn-btn scn-btn--sm scn-btn--ghost" type="button" id="cancelDelete">Отмена</button>`);
+            $('cancelDelete').addEventListener('click', U.closeDrawer);
+            $('doDelete').addEventListener('click', async () => {
+                try {
+                    await U.api('/api/fstec/' + kind + '/' + encodeURIComponent(id), { method: 'DELETE' });
+                    U.closeDrawer();
+                    U.toast('Запись удалена', 'ok');
+                    await loadAll();
+                } catch (e) { U.toast('Ошибка удаления: ' + e.message, 'bad'); }
+            });
+        }));
+    }
+
+    function formDrawer(title, fieldsHtml, endpoint, buildPayload) {
+        U.openDrawer(title, 'Новая запись каталога',
+            `<form class="scn-inline-form" id="catForm">${fieldsHtml}</form>`,
+            `<button class="scn-btn scn-btn--sm scn-btn--primary" type="button" id="saveCat"><i class="fas fa-check"></i> Сохранить</button>
+             <button class="scn-btn scn-btn--sm scn-btn--ghost" type="button" id="cancelCat">Отмена</button>`);
+        $('cancelCat').addEventListener('click', U.closeDrawer);
+        $('saveCat').addEventListener('click', async () => {
+            const payload = buildPayload();
+            if (!payload) { U.toast('Заполните обязательные поля', 'warn'); return; }
+            try {
+                await U.api(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                U.closeDrawer();
+                U.toast('Запись добавлена', 'ok');
+                await loadAll();
+            } catch (e) { U.toast('Ошибка сохранения: ' + e.message, 'bad'); }
+        });
+    }
+
+    if (isAdmin) {
+        $('addThreat')?.addEventListener('click', () => formDrawer(
+            'Новая угроза УБИ',
+            `<label>Код<input id="fCode" placeholder="УБИ.003" /></label>
+             <label>Наименование *<input id="fName" required /></label>
+             <label>Критичность<select id="fSev">${opts(sevOptions)}</select></label>
+             <label>Источник<input id="fSrc" placeholder="БДУ" /></label>
+             <label>Описание<textarea id="fDesc"></textarea></label>`,
+            '/api/fstec/threats',
+            () => $('fName').value.trim() ? {
+                code: $('fCode').value.trim(), name: $('fName').value.trim(),
+                severity: $('fSev').value, sourceModule: $('fSrc').value.trim(), description: $('fDesc').value.trim()
+            } : null));
+
+        $('addIndustrial')?.addEventListener('click', () => formDrawer(
+            'Новый признак АСУ ТП',
+            `<label>Тип актива *<input id="fType" placeholder="SCADA/HMI" /></label>
+             <label>Наименование *<input id="fName" /></label>
+             <label>Уровень риска<select id="fRisk">${opts(sevOptions)}</select></label>
+             <label>Описание<textarea id="fDesc"></textarea></label>
+             <label>Рекомендуемая мера<textarea id="fCtrl"></textarea></label>`,
+            '/api/fstec/industrial',
+            () => ($('fName').value.trim() && $('fType').value.trim()) ? {
+                assetType: $('fType').value.trim(), name: $('fName').value.trim(),
+                riskLevel: $('fRisk').value, description: $('fDesc').value.trim(), recommendedControl: $('fCtrl').value.trim()
+            } : null));
+
+        $('addExport')?.addEventListener('click', () => formDrawer(
+            'Новая позиция экспортного контроля',
+            `<label>Наименование *<input id="fName" /></label>
+             <label>Категория<input id="fCat" placeholder="Двойное назначение" /></label>`,
+            '/api/fstec/export-control',
+            () => $('fName').value.trim() ? { name: $('fName').value.trim(), category: $('fCat').value.trim() } : null));
+    }
+
+    if (isAdmin) {
+        const dz = $('dropZone'), fi = $('fileInput'), pill = $('filePill'), btn = $('btnImport');
+        let picked = null;
+
+        const setFile = f => {
+            picked = f;
+            btn.disabled = !f;
+            pill.innerHTML = f
+                ? `<span class="scn-file-pill"><i class="fas fa-file-circle-check"></i>${U.esc(f.name)} · ${(f.size / 1024 / 1024).toFixed(2)} МБ<button type="button" id="clearFile"><i class="fas fa-xmark"></i></button></span>`
+                : '';
+            $('clearFile')?.addEventListener('click', () => { fi.value = ''; setFile(null); });
+        };
+
+        dz.addEventListener('click', () => fi.click());
+        fi.addEventListener('change', () => setFile(fi.files[0] || null));
+        ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('is-over'); }));
+        ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('is-over'); }));
+        dz.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) { fi.files = e.dataTransfer.files; setFile(f); } });
+
+        btn.addEventListener('click', async () => {
+            if (!picked) return;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Импорт…';
+            $('impResult').innerHTML = '<div class="scn-skel"><span></span><span></span></div>';
+            try {
+                const fd = new FormData();
+                fd.append('file', picked);
+                const res = await fetch('/api/fstec/import', { method: 'POST', body: fd, credentials: 'same-origin' });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+                $('impResult').innerHTML = `<div class="scn-note scn-note--ok">
+                    <b>Импорт завершён.</b> Обработано: ${data.total ?? 0} · добавлено: ${data.added ?? 0} ·
+                    обновлено: ${data.updated ?? 0} · пропущено: ${data.skipped ?? 0} · ошибок: ${data.errors ?? 0}</div>`;
+                U.toast('Импорт выполнен: +' + (data.added ?? 0) + ' записей', 'ok');
+                fi.value = ''; setFile(null);
+                await loadAll();
+            } catch (e) {
+                $('impResult').innerHTML = `<div class="scn-note scn-note--bad"><b>Ошибка импорта.</b> ${U.esc(e.message)}</div>`;
+                U.toast('Ошибка импорта: ' + e.message, 'bad');
+            } finally {
+                btn.disabled = !picked;
+                btn.innerHTML = '<i class="fas fa-upload"></i> Импортировать';
+            }
+        });
+    }
+
+    $('btnAssess').addEventListener('click', async () => {
+        const b = $('btnAssess');
+        b.disabled = true; b.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Проверка…';
+        try {
+            const d = await U.api('/scanner/assess', { method: 'POST' });
+            U.toast('Оценка ФСТЭК: ' + d.total + ' находок · критических ' + d.critical + ' · высоких ' + d.high, d.critical ? 'warn' : 'ok');
+        } catch (e) { U.toast('Оценка не выполнена: ' + e.message, 'bad'); }
+        finally { b.disabled = false; b.innerHTML = '<i class="fas fa-shield-alt"></i> Проверить последнее сканирование'; }
+    });
+
+    $('qVulns').addEventListener('input', renderVulns);
+    $('qThreats').addEventListener('input', renderThreats);
+    $('qIndustrial').addEventListener('input', renderIndustrial);
+    $('qExport').addEventListener('input', renderExport);
+    $('fVulns').addEventListener('click', e => {
+        const b = e.target.closest('.scn-fchip'); if (!b) return;
+        $('fVulns').querySelectorAll('.scn-fchip').forEach(x => x.classList.remove('is-on'));
+        b.classList.add('is-on'); sevFilter = b.dataset.sev; renderVulns();
+    });
+
+    loadAll();
+})();
+</script>
+}

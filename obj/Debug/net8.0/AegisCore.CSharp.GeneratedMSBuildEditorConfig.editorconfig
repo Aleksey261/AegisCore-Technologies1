@@ -316,10 +316,6 @@ build_metadata.AdditionalFiles.CssScope =
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQXV0aFxMb2dpbi5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[J:/AegisCore Technologies1/Views/Fstec/Index.cshtml]
-build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRnN0ZWNcSW5kZXguY3NodG1s
-build_metadata.AdditionalFiles.CssScope = 
-
 [J:/AegisCore Technologies1/Views/Home/Dashboard.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSG9tZVxEYXNoYm9hcmQuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
@@ -338,6 +334,10 @@ build_metadata.AdditionalFiles.CssScope =
 
 [J:/AegisCore Technologies1/Views/Scanner/Bdu.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2Nhbm5lclxCZHUuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[J:/AegisCore Technologies1/Views/Scanner/Catalogs.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2Nhbm5lclxDYXRhbG9ncy5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
 [J:/AegisCore Technologies1/Views/Scanner/Index.cshtml]
